@@ -260,8 +260,10 @@ export function SmoothScrollHero({
       </div>
       {/* The hero's lower edge, carried softly into the page: its sticky
           frame must stay solid while it plays, so the fade is a strip
-          after it rather than a mask on it. */}
-      <div aria-hidden className="fade-from-forest h-12" />
+          after it rather than a mask on it. It tucks 1px under the hero:
+          butted edge to edge, the two left a hairline of page showing
+          through at some scroll positions. */}
+      <div aria-hidden className="fade-from-forest relative -mt-px h-[calc(3rem+1px)]" />
     </>
   );
 }
