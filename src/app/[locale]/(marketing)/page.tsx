@@ -17,10 +17,12 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FadeIn } from '@/components/ui/fade-in';
 import { Section } from '@/components/ui/section';
+import { CampfireBackdrop } from '@/components/marketing/campfire-backdrop';
 import { CourseExpandableCards } from '@/components/marketing/course-expandable-cards';
 import { SmoothScrollHero } from '@/components/ui/smooth-scroll-hero';
 // import { NewsletterForm } from '@/components/marketing/newsletter-form';
 import { getData } from '@/lib/data';
+import { splitInTwo } from '@/lib/split-text';
 import { cn } from '@/lib/utils';
 
 export async function generateMetadata({
@@ -101,8 +103,14 @@ export default async function HomePage({
         </div>
       </SmoothScrollHero>
 
-      {/* Manifesto */}
-      <Section>
+      {/*
+        Manifesto — a conversation by the fire. The copy is the owner's,
+        edited in the admin, so it is split for the layout, never rewritten:
+        a blank line in the admin sets the break, otherwise it falls on the
+        sentence nearest the middle.
+      */}
+      <Section className="soft-dark soft-top soft-bottom surface-dark overflow-hidden text-paper sm:py-32">
+        <CampfireBackdrop className="campfire-layer pointer-events-none absolute inset-0 -z-[1]" />
         <FadeIn className="mx-auto max-w-3xl text-center">
           <BookOpenText
             className="mx-auto mb-6 h-8 w-8 text-accent"
@@ -111,10 +119,27 @@ export default async function HomePage({
           <h2 className="text-balance text-3xl font-semibold sm:text-4xl">
             {t('manifestoTitle')}
           </h2>
-          <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-            {t('manifesto')}
-          </p>
         </FadeIn>
+        <div className="mx-auto mt-10 grid max-w-5xl items-start gap-5 pb-36 sm:mt-14 sm:pb-52 lg:grid-cols-2 lg:gap-10">
+          {splitInTwo(t('manifesto')).map((part, i) => (
+            // The frosted pane is outside FadeIn on purpose: FadeIn animates
+            // a blur filter, and a filtered ancestor stops backdrop-blur
+            // from seeing the fire behind it.
+            <div
+              key={i}
+              className={cn(
+                'rounded-card border border-sage/15 bg-forest/70 p-6 shadow-[0_20px_60px_-30px_rgb(0_0_0/0.6)] backdrop-blur-md sm:p-8',
+                i === 1 && 'lg:mt-24'
+              )}
+            >
+              <FadeIn delay={i * 0.15}>
+                <p className="text-pretty text-lg leading-relaxed text-paper/90">
+                  {part}
+                </p>
+              </FadeIn>
+            </div>
+          ))}
+        </div>
       </Section>
 
       {/* Featured courses */}

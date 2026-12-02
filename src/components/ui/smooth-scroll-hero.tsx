@@ -57,7 +57,14 @@ export function SmoothScrollHero({
   children,
   className
 }: SmoothScrollHeroProps) {
-  const reduce = useReducedMotion();
+  // The server cannot know the visitor's motion preference, so the first
+  // client render must match its markup; the preference applies one render
+  // later. Reading it straight away broke hydration for everyone who has
+  // "reduce motion" switched on.
+  const prefersReduced = useReducedMotion();
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  const reduce = mounted && prefersReduced;
   const { scrollY } = useScroll();
 
   /*

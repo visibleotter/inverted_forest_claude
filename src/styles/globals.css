@@ -201,6 +201,16 @@
   }
 
   /*
+   * The fire behind the manifesto: fades in and out with the band it sits
+   * in, and leaves a warm glow at the foot when there is no WebGL.
+   */
+  .campfire-layer {
+    background: radial-gradient(70% 45% at 50% 100%, rgb(var(--c-glow) / 0.16), transparent 70%);
+    -webkit-mask-image: linear-gradient(to bottom, var(--ramp-in), var(--ramp-out));
+    mask-image: linear-gradient(to bottom, var(--ramp-in), var(--ramp-out));
+  }
+
+  /*
    * A section that is dark in BOTH themes (hero, footer, drawer). Semantic
    * tokens are redefined here so anything nested inside stays readable —
    * without this, `text-accent` resolves to teal on deep (2.9:1) in light
