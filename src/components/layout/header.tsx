@@ -14,7 +14,7 @@ export function Header() {
   const t = useTranslations('nav');
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
+    <header className="sticky top-0 z-30 bg-background/85 backdrop-blur">
       <div className="container-content flex h-16 items-center justify-between gap-2 sm:gap-4">
         <Link
           href="/"
