@@ -135,7 +135,8 @@ export const contentPlaces: ContentPlace[] = [
       {
         id: 'testimonials',
         title: s('6. Отзывы', '6. Testimonials'),
-        keys: ['testimonialsTitle', 'testimonial1', 'testimonial1Author', 'testimonial2', 'testimonial2Author', 'testimonial3', 'testimonial3Author']
+        hint: s('Скриншот сообщения родителя. «Текст отзыва» — его расшифровка: на русской странице это описание картинки для незрячих, на английской — перевод под ней.', 'A screenshot of a message from a parent. "Review text" is its transcript: on the Russian page it describes the image for screen readers; on the English page it is the translation shown under it.'),
+        keys: ['testimonialsTitle', 'reviewText', 'reviewCaption']
       },
       {
         id: 'faq',
