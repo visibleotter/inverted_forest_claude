@@ -7,7 +7,7 @@ import {
   type MotionProps,
   type Variants
 } from 'framer-motion';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /**
  * Adapted from MagicUI's `blur-fade`.
@@ -39,7 +39,13 @@ export function BlurFade({
   ...props
 }: BlurFadeProps) {
   const ref = useRef(null);
-  const reduce = useReducedMotion();
+  // Applied one render after hydration: the server cannot know the
+  // preference, and reading it at once made the first client render
+  // disagree with the server's markup.
+  const prefersReduced = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const reduce = mounted && prefersReduced;
   const inViewResult = useInView(ref, { once: true, margin: '-60px' });
   const isVisible = !inView || inViewResult;
 

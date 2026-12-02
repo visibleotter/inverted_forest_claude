@@ -201,6 +201,30 @@
   }
 
   /*
+   * The fire behind the manifesto. The flame is a film on black: a screen
+   * blend drops the black and keeps the light. It is dimmed a little —
+   * text sits over it — and the glow beneath is the light it throws on
+   * the clearing.
+   */
+  .campfire-flame {
+    mix-blend-mode: screen;
+    filter: brightness(0.85);
+  }
+
+  /*
+   * The band joins the hero's plain forest at its top edge, so its ground
+   * stays plain too — the usual willow lift at top-left would show as a
+   * step along the seam. The fire is the light here.
+   */
+  .campfire-band::before {
+    background-image: none;
+  }
+
+  .campfire-glow {
+    background: radial-gradient(38rem 26rem at 50% calc(100% - 9rem), rgb(var(--c-glow) / 0.12), transparent 70%);
+  }
+
+  /*
    * A section that is dark in BOTH themes (hero, footer, drawer). Semantic
    * tokens are redefined here so anything nested inside stays readable —
    * without this, `text-accent` resolves to teal on deep (2.9:1) in light

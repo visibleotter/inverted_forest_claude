@@ -22,6 +22,7 @@ import { SmoothScrollHero } from '@/components/ui/smooth-scroll-hero';
 // import { NewsletterForm } from '@/components/marketing/newsletter-form';
 import { visibleFaq, type FaqItem } from '@/lib/content/faq';
 import { getData } from '@/lib/data';
+import { splitInTwo } from '@/lib/split-text';
 import { cn } from '@/lib/utils';
 
 export async function generateMetadata({
@@ -78,6 +79,8 @@ export default async function HomePage({
         initialClipPercentage={50}
         finalClipPercentage={50}
         scrollHint={t('scrollHint')}
+        // The manifesto below is a dark band as well; no light gap between.
+        continueDark
         className="surface-dark text-paper"
       >
         <div className="container-content flex flex-col items-start gap-6">
@@ -102,8 +105,38 @@ export default async function HomePage({
         </div>
       </SmoothScrollHero>
 
-      {/* Manifesto */}
-      <Section>
+      {/*
+        Manifesto — a conversation by the fire. The copy is the owner's,
+        edited in the admin, so it is split for the layout, never rewritten:
+        a blank line in the admin sets the break, otherwise it falls on the
+        sentence nearest the middle.
+      */}
+      <Section className="campfire-band soft-dark soft-bottom surface-dark overflow-hidden text-paper sm:py-32">
+        {/*
+          The fire. Its black ground is dropped with a screen blend, so
+          only the flame lands on the forest — which is also why it sits
+          straight in the section and not inside a wrapper: a masked or
+          filtered wrapper would blend it against nothing and bring the
+          black square back. Visitors who asked for reduced motion get a
+          single still frame instead.
+        */}
+        <div aria-hidden className="campfire-glow pointer-events-none absolute inset-0 -z-[1]" />
+        <picture>
+          <source
+            srcSet="/images/flame-still.webp"
+            media="(prefers-reduced-motion: reduce)"
+          />
+          <img
+            src="/images/flame.webp"
+            alt=""
+            aria-hidden
+            width={480}
+            height={480}
+            loading="lazy"
+            decoding="async"
+            className="campfire-flame pointer-events-none absolute bottom-12 left-1/2 -z-[1] w-[min(80vw,30rem)] -translate-x-1/2 select-none sm:bottom-16"
+          />
+        </picture>
         <FadeIn className="mx-auto max-w-3xl text-center">
           <BookOpenText
             className="mx-auto mb-6 h-8 w-8 text-accent"
@@ -112,10 +145,27 @@ export default async function HomePage({
           <h2 className="text-balance text-3xl font-semibold sm:text-4xl">
             {t('manifestoTitle')}
           </h2>
-          <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-            {t('manifesto')}
-          </p>
         </FadeIn>
+        <div className="mx-auto mt-10 grid max-w-5xl items-start gap-5 pb-36 sm:mt-14 sm:pb-52 lg:grid-cols-2 lg:gap-10">
+          {splitInTwo(t('manifesto')).map((part, i) => (
+            // The frosted pane is outside FadeIn on purpose: FadeIn animates
+            // a blur filter, and a filtered ancestor stops backdrop-blur
+            // from seeing the fire behind it.
+            <div
+              key={i}
+              className={cn(
+                'rounded-card border border-sage/15 bg-forest/75 p-6 shadow-[0_20px_60px_-30px_rgb(0_0_0/0.6)] backdrop-blur-md sm:p-8',
+                i === 1 && 'lg:mt-24'
+              )}
+            >
+              <FadeIn delay={i * 0.15}>
+                <p className="text-pretty text-lg leading-relaxed text-paper/90">
+                  {part}
+                </p>
+              </FadeIn>
+            </div>
+          ))}
+        </div>
       </Section>
 
       {/* Featured courses */}
