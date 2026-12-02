@@ -445,6 +445,9 @@
       "telegramBot": "Telegram bot (TELEGRAM_BOT_TOKEN)",
       "telegramAlerts": "Sign-up alerts in Telegram (TELEGRAM_ADMIN_CHAT_ID)",
       "allpay": "Allpay API (ALLPAY_LOGIN and ALLPAY_API_KEY)",
+      "allpayTestMode": "Keys accepted · Allpay is in test mode: no real money is charged",
+      "allpayLiveMode": "Keys accepted · live mode: payments are real",
+      "allpayRejected": "Allpay rejected the keys:",
       "docsNote": "The full list of variables is documented in .env.example and docs/ARCHITECTURE.md."
     },
     "actions": {

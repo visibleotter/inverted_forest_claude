@@ -2,6 +2,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { isSupabaseConfigured } from '@/lib/config';
+import { getCheckoutProvider } from '@/lib/payments';
 
 export default async function AdminSettingsPage({
   params: { locale }
@@ -10,6 +11,18 @@ export default async function AdminSettingsPage({
 }) {
   setRequestLocale(locale);
   const t = await getTranslations('admin.settings');
+
+  // Ask Allpay whether the keys work, live, each time the page opens. It
+  // takes no money and touches no order.
+  const provider = getCheckoutProvider();
+  const allpayCheck = provider ? await provider.checkKeys() : null;
+  const allpayNote = !allpayCheck
+    ? null
+    : allpayCheck.ok
+      ? allpayCheck.testMode
+        ? t('allpayTestMode')
+        : t('allpayLiveMode')
+      : `${t('allpayRejected')} ${allpayCheck.error}`;
 
   const integrations = [
     { label: t('supabase'), configured: isSupabaseConfigured() },
@@ -26,9 +39,8 @@ export default async function AdminSettingsPage({
     },
     {
       label: t('allpay'),
-      configured: Boolean(
-        process.env.ALLPAY_LOGIN?.trim() && process.env.ALLPAY_API_KEY?.trim()
-      )
+      configured: allpayCheck?.ok === true,
+      note: allpayNote
     }
   ];
 
@@ -44,7 +56,14 @@ export default async function AdminSettingsPage({
               key={item.label}
               className="flex items-center justify-between px-5 py-4"
             >
-              <span className="text-sm font-medium">{item.label}</span>
+              <span className="text-sm font-medium">
+                {item.label}
+                {'note' in item && item.note && (
+                  <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                    {item.note}
+                  </span>
+                )}
+              </span>
               <Badge variant={item.configured ? 'success' : 'warning'}>
                 {item.configured ? t('configured') : t('notConfigured')}
               </Badge>

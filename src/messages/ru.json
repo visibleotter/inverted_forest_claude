@@ -445,6 +445,9 @@
       "telegramBot": "Telegram-бот (TELEGRAM_BOT_TOKEN)",
       "telegramAlerts": "Уведомления о записях в Telegram (TELEGRAM_ADMIN_CHAT_ID)",
       "allpay": "Allpay API (ALLPAY_LOGIN и ALLPAY_API_KEY)",
+      "allpayTestMode": "Ключи приняты · Allpay в тестовом режиме: настоящие деньги не списываются",
+      "allpayLiveMode": "Ключи приняты · боевой режим: оплаты настоящие",
+      "allpayRejected": "Allpay не принял ключи:",
       "docsNote": "Полное описание переменных — в файле .env.example и docs/ARCHITECTURE.md."
     },
     "actions": {

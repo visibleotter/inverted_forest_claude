@@ -32,6 +32,37 @@ import type {
  */
 
 const BASE = 'https://allpay.to/app/';
+/**
+ * API version. Written for v11 in 2026-08 and moved to v16, the version
+ * Allpay documents now: v16 renamed `currency` to `currency_display` (now
+ * required) and made an item's `vat` a code rather than a percentage.
+ */
+const MODE = 'api16';
+
+/** Allpay's item VAT codes: 0 no VAT (עוסק פטור), 1 VAT at 18%. */
+export function vatCode(ratePercent: number): 0 | 1 {
+  return ratePercent > 0 ? 1 : 0;
+}
+
+/** v16 dates come as Unix seconds; older payloads as strings. */
+function toIsoDate(value: unknown): string | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return new Date(value * 1000).toISOString();
+  }
+  if (typeof value === 'string' && value !== '') {
+    const n = Number(value);
+    return Number.isFinite(n) ? new Date(n * 1000).toISOString() : value;
+  }
+  return null;
+}
+
+function currencyOf(payload: Record<string, unknown>): string | null {
+  return (
+    str(payload.currency_payment) ??
+    str(payload.currency_display) ??
+    str(payload.currency)
+  );
+}
 
 export interface AllpayCredentials {
   login: string;
@@ -176,7 +207,7 @@ export class AllpayProvider implements CheckoutProvider {
     };
     body.sign = signPayload(body, this.credentials.apiKey);
 
-    const response = await fetch(`${BASE}?show=${show}&mode=api11`, {
+    const response = await fetch(`${BASE}?show=${show}&mode=${MODE}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
@@ -189,18 +220,43 @@ export class AllpayProvider implements CheckoutProvider {
       throw new Error(`allpay ${show} responded ${response.status}`);
     }
 
-    return (await response.json()) as AllpayResponse;
+    const result = (await response.json()) as AllpayResponse;
+    // Allpay reports a rejected request as HTTP 200 with an error code.
+    // The message is Allpay's own wording ("Signature is incorrect"), not
+    // the payer's data, so it is safe to carry into a log line.
+    if (result.error_code !== undefined && result.error_code !== null) {
+      throw new Error(
+        `allpay ${show} error ${String(result.error_code)}: ${String(result.error_msg ?? '')}`
+      );
+    }
+    return result;
+  }
+
+  /**
+   * Whether the login and key are accepted, and whether the account is in
+   * Test mode. Takes no money and touches no order — safe to run any time.
+   */
+  async checkKeys(): Promise<
+    { ok: true; testMode: boolean } | { ok: false; error: string }
+  > {
+    try {
+      const result = await this.call('checkkeys', {});
+      return { ok: true, testMode: Number(result.test_mode) === 1 };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : 'unknown' };
+    }
   }
 
   async createCheckout(request: CheckoutRequest): Promise<CheckoutSession> {
     const params: Record<string, unknown> = {
       order_id: request.orderId,
-      currency: request.currency,
+      currency_display: request.currency,
+      currency_payment: request.currency,
       items: request.items.map((item) => ({
         name: item.name,
         price: item.price,
         qty: item.qty,
-        vat: item.vat
+        vat: vatCode(item.vat)
       })),
       client_name: request.client.name,
       client_email: request.client.email,
@@ -213,7 +269,7 @@ export class AllpayProvider implements CheckoutProvider {
       webhook_url: request.webhookUrl,
       success_url: request.successUrl,
       ...(request.backlinkUrl ? { backlink_url: request.backlinkUrl } : {}),
-      lang: request.locale
+      lang: request.locale.toUpperCase()
     };
 
     if (request.plan === 'monthly' && request.installments > 1) {
@@ -250,7 +306,7 @@ export class AllpayProvider implements CheckoutProvider {
     return {
       state,
       amount: typeof result.amount === 'number' ? result.amount : null,
-      currency: typeof result.currency === 'string' ? result.currency : null
+      currency: currencyOf(result)
     };
   }
 
@@ -276,8 +332,8 @@ export class AllpayProvider implements CheckoutProvider {
       return {
         periodIndex: index + 1,
         amount: Number(row.amount ?? 0),
-        currency: typeof row.currency === 'string' ? row.currency : 'ILS',
-        paidAt: typeof row.date === 'string' ? row.date : null,
+        currency: currencyOf(result) ?? 'ILS',
+        paidAt: toIsoDate(row.ts ?? row.date),
         receiptUrl: typeof row.receipt === 'string' ? row.receipt : null
       };
     });
@@ -330,7 +386,7 @@ export class AllpayProvider implements CheckoutProvider {
       orderId: str(payload.order_id) ?? str(payload.add_field_2),
       state,
       amount: payload.amount === undefined ? null : Number(payload.amount),
-      currency: str(payload.currency),
+      currency: currencyOf(payload),
       clientEmail: str(payload.client_email),
       receiptUrl: str(payload.receipt),
       groupId: str(payload.add_field_1)

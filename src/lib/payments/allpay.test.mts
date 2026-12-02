@@ -5,6 +5,7 @@ import {
   collectSignatureValues,
   parseWebhookBody,
   signPayload,
+  vatCode,
   verifySignature
 } from './allpay.ts';
 
@@ -130,4 +131,19 @@ test('form-encoded and JSON bodies parse to the same shape', () => {
 
 test('an unparseable body yields no fields rather than throwing', () => {
   assert.deepEqual(parseWebhookBody('not json', 'application/json'), {});
+});
+
+test('item VAT is sent as an Allpay code, not a percentage', () => {
+  // v16: 0 = no VAT (עוסק פטור), 1 = 18% VAT.
+  assert.equal(vatCode(0), 0);
+  assert.equal(vatCode(18), 1);
+  assert.equal(vatCode(17), 1);
+});
+
+test('v16 amounts sign in their shortest numeric form', () => {
+  // A webhook carrying "amount": 100.00 arrives parsed as 100 and must
+  // sign as "100", the way Allpay's own reference code does.
+  const payload: Record<string, unknown> = { amount: 100.0, order_id: 'enr-1', status: 1 };
+  payload.sign = createHash('sha256').update(`100:enr-1:1:${SECRET}`, 'utf8').digest('hex');
+  assert.equal(verifySignature(payload, SECRET), true);
 });

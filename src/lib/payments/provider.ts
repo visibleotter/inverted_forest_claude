@@ -93,6 +93,8 @@ export interface CheckoutProvider {
   getSubscriptionStatus(orderId: string): Promise<ProviderSubscriptionStatus>;
   cancelSubscription(orderId: string): Promise<void>;
   refund(orderId: string, amount?: number): Promise<void>;
+  /** Are the credentials accepted, and is the account in test mode? */
+  checkKeys(): Promise<{ ok: true; testMode: boolean } | { ok: false; error: string }>;
   /**
    * Verify an inbound webhook against the raw request body. Takes the body
    * as text, never a re-serialised object — re-serialising changes the
