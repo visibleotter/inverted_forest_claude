@@ -18,6 +18,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FadeIn } from '@/components/ui/fade-in';
 import { AudioFragments } from '@/components/marketing/audio-fragments';
+import { IlluminatedInitial } from '@/components/marketing/illuminated-initial';
 import { ScheduleSlots } from '@/components/marketing/schedule-slots';
 import { siteConfig } from '@/lib/config';
 import { getData } from '@/lib/data';
@@ -94,6 +95,13 @@ export default async function CoursePage({ params: { locale, slug } }: Props) {
   ]);
 
   // The largest group on offer, for the price card's "up to N".
+  // The description opens with an illuminated initial when it starts with
+  // a letter; a quote mark or a digit is left as it is.
+  const description = lt(course.description, l);
+  const first = description.charAt(0);
+  // A letter is anything with case — Cyrillic and Latin alike.
+  const initial = first && first.toLowerCase() !== first.toUpperCase() ? first : null;
+
   const capacity = groups.length
     ? Math.max(...groups.map((group) => group.capacity))
     : null;
@@ -205,9 +213,19 @@ export default async function CoursePage({ params: { locale, slug } }: Props) {
           {/* Description + outcomes */}
           <Block title={t('aboutTitle')}>
             <FadeIn>
-              {/* A drop cap: the first letter set large, as in a book. */}
-              <p className="text-lg leading-relaxed text-muted-foreground first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:font-display first-letter:text-[4.4rem] first-letter:font-semibold first-letter:leading-[0.78] first-letter:text-accent">
-                {lt(course.description, l)}
+              {/* An illuminated initial, as in a manuscript. The drawn
+                  letter is decoration; the real one stays in the text
+                  (visually hidden) so the first word reads whole. */}
+              <p className="text-lg leading-relaxed text-muted-foreground after:clear-both after:block after:content-['']">
+                {initial ? (
+                  <>
+                    <IlluminatedInitial letter={initial} />
+                    <span className="sr-only">{initial}</span>
+                    {description.slice(initial.length)}
+                  </>
+                ) : (
+                  description
+                )}
               </p>
 
               <h3 className="mt-10 text-xl font-semibold">{t('outcomesTitle')}</h3>

@@ -234,6 +234,68 @@
 
 }
 
+/*
+ * The illuminated initial (IlluminatedInitial). At rest it is a still
+ * page; on hover the roundels turn a third of a turn, a thread of light
+ * runs along the interlace, the dots shimmer and the letter lifts.
+ */
+.illum .illum-spiral {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.illum .illum-flow {
+  stroke-dasharray: 3 9;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  animation: illum-flow 2.4s linear infinite;
+  animation-play-state: paused;
+}
+.illum .illum-letter {
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.illum:hover .illum-spiral {
+  transform: rotate(120deg);
+}
+.illum:hover .illum-flow {
+  opacity: 0.9;
+  animation-play-state: running;
+}
+.illum:hover .illum-dots {
+  animation: illum-dots 1.2s ease-in-out infinite alternate;
+}
+.illum:hover .illum-letter {
+  transform: translateY(-1.5px);
+}
+@keyframes illum-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes illum-dots {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Only the moving parts: a blanket transform: none would also wipe the
+     SVG's own rotate/translate attributes and scatter the drawing. */
+  .illum .illum-spiral,
+  .illum .illum-letter,
+  .illum .illum-flow,
+  .illum .illum-dots {
+    transition: none !important;
+    animation: none !important;
+  }
+  .illum:hover .illum-spiral,
+  .illum:hover .illum-letter {
+    transform: none !important;
+  }
+}
+
 @layer utilities {
   /* A horizontal lane that scrolls without showing a scrollbar. */
   .scrollbar-none {
