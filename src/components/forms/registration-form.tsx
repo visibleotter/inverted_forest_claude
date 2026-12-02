@@ -10,6 +10,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { submitRegistration, type RegistrationState } from '@/lib/actions';
 import { siteConfig } from '@/lib/config';
+import { HONEYPOT_FIELD } from '@/lib/honeypot';
 import { normalizeTelegramContact } from '@/lib/telegram-contact';
 import type { AgeGroup } from '@/lib/types';
 import { cn, formatPrice } from '@/lib/utils';
@@ -47,7 +48,9 @@ export function RegistrationForm({
     firstName: z.string().trim().min(1, t('errors.firstName')),
     lastName: z.string().trim().min(1, t('errors.lastName')),
     email: z.string().trim().email(t('errors.email')),
-    phone: z.string().trim().optional(),
+    // Same ceiling as the server, so a long entry is caught here with a
+    // clear message instead of coming back as "something went wrong".
+    phone: z.string().trim().max(30, t('errors.phone')).optional(),
     telegramContact: z
       .string()
       .refine(
@@ -84,7 +87,7 @@ export function RegistrationForm({
     formData.set('plan', plan);
     formData.set('participantName', values.participantName ?? '');
     formData.set('participantBirthYear', values.participantBirthYear ?? '');
-    formData.set('website', honeypotRef.current?.value ?? '');
+    formData.set(HONEYPOT_FIELD, honeypotRef.current?.value ?? '');
 
     const state = await submitRegistration({ status: 'idle' }, formData);
     setResult(state);
@@ -165,9 +168,12 @@ export function RegistrationForm({
         <input
           ref={honeypotRef}
           type="text"
-          name="website"
+          name={HONEYPOT_FIELD}
           tabIndex={-1}
           autoComplete="off"
+          data-1p-ignore
+          data-lpignore="true"
+          data-bwignore
           defaultValue=""
         />
       </div>
@@ -234,8 +240,14 @@ export function RegistrationForm({
             type="tel"
             autoComplete="tel"
             placeholder={t('phonePlaceholder')}
+            aria-invalid={Boolean(errors.phone)}
             {...register('phone')}
           />
+          {errors.phone && (
+            <p role="alert" className="mt-1.5 text-sm text-red-500">
+              {errors.phone.message}
+            </p>
+          )}
         </div>
 
         <div className="sm:col-span-2">

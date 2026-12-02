@@ -5,6 +5,7 @@ import { useFormState, useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { subscribeNewsletter } from '@/lib/actions';
+import { HONEYPOT_FIELD } from '@/lib/honeypot';
 
 function SubmitButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
@@ -34,7 +35,15 @@ export function NewsletterForm() {
       <input type="hidden" name="locale" value={locale} />
       {/* Honeypot — see registration-form.tsx */}
       <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
-        <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+        <input
+          type="text"
+          name={HONEYPOT_FIELD}
+          tabIndex={-1}
+          autoComplete="off"
+          data-1p-ignore
+          data-lpignore="true"
+          data-bwignore
+        />
       </div>
       <label htmlFor="newsletter-email" className="sr-only">
         {t('newsletterPlaceholder')}

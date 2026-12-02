@@ -9,6 +9,7 @@ import type { Locale } from './types';
 import { seatsRemaining } from './types';
 import { normalizeTelegramContact } from './telegram-contact';
 import { alertAdmins } from './telegram/client';
+import { HONEYPOT_FIELD } from './honeypot';
 
 const registrationSchema = z.object({
   groupId: z.string().min(1).max(64),
@@ -60,8 +61,11 @@ export async function submitRegistration(
 ): Promise<RegistrationState> {
   // Honeypot: a hidden field real users never see. Bots fill every input,
   // so anything here means automation. Answer as a plain validation error
-  // rather than revealing that the trap exists.
-  if (String(formData.get('website') ?? '') !== '') {
+  // rather than revealing that the trap exists. Its name means nothing to
+  // autofill on purpose: it was once `website`, which password managers
+  // filled for real people and turned them away without a word.
+  if (String(formData.get(HONEYPOT_FIELD) ?? '') !== '') {
+    console.warn('[registration] rejected: honeypot filled');
     return { status: 'error', code: 'validation' };
   }
 
@@ -83,18 +87,31 @@ export async function submitRegistration(
     participantBirthYear: formData.get('participantBirthYear') ?? ''
   });
 
-  if (!parsed.success) return { status: 'error', code: 'validation' };
+  if (!parsed.success) {
+    // Field names only — never the values someone typed.
+    const fields = Array.from(
+      new Set(parsed.error.issues.map((issue) => issue.path.join('.') || '?'))
+    ).join(', ');
+    await reportRejection(`не прошли проверку поля: ${fields}`);
+    return { status: 'error', code: 'validation' };
+  }
   const input = parsed.data;
 
   try {
     const data = getData();
     const group = await data.getGroupById(input.groupId);
-    if (!group) return { status: 'error', code: 'unknown' };
+    if (!group) {
+      await reportRejection(`группа ${input.groupId} не найдена`);
+      return { status: 'error', code: 'unknown' };
+    }
 
     // The page already refuses a hidden course, but a form can be posted
     // without ever loading that page.
     const course = await data.getCourseById(group.courseId);
     if (!course || course.status !== 'published') {
+      await reportRejection(
+        `курс ${group.courseId} ${course ? `в статусе ${course.status}` : 'не найден'} (группа ${group.id})`
+      );
       return { status: 'error', code: 'unknown' };
     }
 
@@ -105,6 +122,7 @@ export async function submitRegistration(
     // The browser asks for the child's name in these groups; the server
     // has to insist too, or the group list fills with nameless entries.
     if (group.audience !== 'adults' && !input.participantName) {
+      await reportRejection(`нет имени ученика (группа ${group.id})`);
       return { status: 'error', code: 'validation' };
     }
 
@@ -179,6 +197,10 @@ export async function submitRegistration(
       `[registration] failed for ${maskEmail(input.email)} on ${input.groupId}`,
       error
     );
+    const message = error instanceof Error ? error.message : String(error);
+    await reportRejection(
+      `ошибка на сервере (группа ${input.groupId}): ${message.slice(0, 300)}`
+    );
     return { status: 'error', code: 'unknown' };
   }
 }
@@ -192,7 +214,7 @@ export async function subscribeNewsletter(
   _prev: { status: 'idle' | 'success' | 'error' | 'rate_limited' },
   formData: FormData
 ): Promise<{ status: 'idle' | 'success' | 'error' | 'rate_limited' }> {
-  if (String(formData.get('website') ?? '') !== '') {
+  if (String(formData.get(HONEYPOT_FIELD) ?? '') !== '') {
     return { status: 'error' };
   }
 
@@ -220,6 +242,20 @@ export async function subscribeNewsletter(
     );
     return { status: 'error' };
   }
+}
+
+/**
+ * A visitor was shown "something went wrong". Server-action logs are hard
+ * to reach on this hosting plan, so the reason also goes to the owner's
+ * Telegram — the reason only, never what the visitor typed. Capped like
+ * the sign-up alert so it never holds up the answer to the visitor.
+ */
+async function reportRejection(reason: string) {
+  console.warn(`[registration] rejected: ${reason}`);
+  await Promise.race([
+    alertAdmins(`⚠️ Запись не прошла: ${reason}`),
+    new Promise((resolve) => setTimeout(resolve, 4000))
+  ]);
 }
 
 const AUDIENCE_RU: Record<string, string> = {

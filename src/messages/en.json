@@ -215,7 +215,8 @@
       "rateLimited": "Too many registration attempts. Please wait a few minutes or contact us directly.",
       "generic": "Something went wrong. Please try again or contact us.",
       "participantName": "Please enter the student's name",
-      "telegramContact": "Enter your Telegram username (e.g. @username) or phone number"
+      "telegramContact": "Enter your Telegram username (e.g. @username) or phone number",
+      "phone": "That number is too long — keep just the digits, + and spaces"
     },
     "groupFull": "Unfortunately this group is already full. Please choose another group.",
     "backToCourse": "Back to the course",
