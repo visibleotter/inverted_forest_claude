@@ -45,6 +45,12 @@ interface SmoothScrollHeroProps {
   scrollHint?: string;
   children?: React.ReactNode;
   className?: string;
+  /**
+   * The section after the hero is dark too. The strip below then carries
+   * the forest straight on instead of fading out to the page — a fade
+   * there leaves a band of light between two dark blocks.
+   */
+  continueDark?: boolean;
 }
 
 export function SmoothScrollHero({
@@ -55,7 +61,8 @@ export function SmoothScrollHero({
   finalClipPercentage = 50,
   scrollHint,
   children,
-  className
+  className,
+  continueDark = false
 }: SmoothScrollHeroProps) {
   // The server cannot know the visitor's motion preference, so the first
   // client render must match its markup; the preference applies one render
@@ -270,7 +277,15 @@ export function SmoothScrollHero({
           after it rather than a mask on it. It tucks 1px under the hero:
           butted edge to edge, the two left a hairline of page showing
           through at some scroll positions. */}
-      <div aria-hidden className="fade-from-forest relative -mt-px h-[calc(3rem+1px)]" />
+      <div
+        aria-hidden
+        className={cn(
+          'relative -mt-px h-[calc(3rem+1px)]',
+          // Dark to dark, it also tucks 4px under the next section: butted
+          // edge to edge, the page showed through as a light hairline.
+          continueDark ? '-mb-1 bg-forest' : 'fade-from-forest'
+        )}
+      />
     </>
   );
 }

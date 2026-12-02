@@ -17,7 +17,6 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FadeIn } from '@/components/ui/fade-in';
 import { Section } from '@/components/ui/section';
-import { CampfireBackdrop } from '@/components/marketing/campfire-backdrop';
 import { CourseExpandableCards } from '@/components/marketing/course-expandable-cards';
 import { SmoothScrollHero } from '@/components/ui/smooth-scroll-hero';
 // import { NewsletterForm } from '@/components/marketing/newsletter-form';
@@ -79,6 +78,8 @@ export default async function HomePage({
         initialClipPercentage={50}
         finalClipPercentage={50}
         scrollHint={t('scrollHint')}
+        // The manifesto below is a dark band as well; no light gap between.
+        continueDark
         className="surface-dark text-paper"
       >
         <div className="container-content flex flex-col items-start gap-6">
@@ -109,8 +110,32 @@ export default async function HomePage({
         a blank line in the admin sets the break, otherwise it falls on the
         sentence nearest the middle.
       */}
-      <Section className="soft-dark soft-top soft-bottom surface-dark overflow-hidden text-paper sm:py-32">
-        <CampfireBackdrop className="campfire-layer pointer-events-none absolute inset-0 -z-[1]" />
+      <Section className="campfire-band soft-dark soft-bottom surface-dark overflow-hidden text-paper sm:py-32">
+        {/*
+          The fire. Its black ground is dropped with a screen blend, so
+          only the flame lands on the forest — which is also why it sits
+          straight in the section and not inside a wrapper: a masked or
+          filtered wrapper would blend it against nothing and bring the
+          black square back. Visitors who asked for reduced motion get a
+          single still frame instead.
+        */}
+        <div aria-hidden className="campfire-glow pointer-events-none absolute inset-0 -z-[1]" />
+        <picture>
+          <source
+            srcSet="/images/flame-still.webp"
+            media="(prefers-reduced-motion: reduce)"
+          />
+          <img
+            src="/images/flame.webp"
+            alt=""
+            aria-hidden
+            width={480}
+            height={480}
+            loading="lazy"
+            decoding="async"
+            className="campfire-flame pointer-events-none absolute bottom-12 left-1/2 -z-[1] w-[min(80vw,30rem)] -translate-x-1/2 select-none sm:bottom-16"
+          />
+        </picture>
         <FadeIn className="mx-auto max-w-3xl text-center">
           <BookOpenText
             className="mx-auto mb-6 h-8 w-8 text-accent"
@@ -128,7 +153,7 @@ export default async function HomePage({
             <div
               key={i}
               className={cn(
-                'rounded-card border border-sage/15 bg-forest/70 p-6 shadow-[0_20px_60px_-30px_rgb(0_0_0/0.6)] backdrop-blur-md sm:p-8',
+                'rounded-card border border-sage/15 bg-forest/75 p-6 shadow-[0_20px_60px_-30px_rgb(0_0_0/0.6)] backdrop-blur-md sm:p-8',
                 i === 1 && 'lg:mt-24'
               )}
             >
