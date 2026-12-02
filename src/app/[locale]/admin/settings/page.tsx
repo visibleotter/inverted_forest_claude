@@ -14,12 +14,21 @@ export default async function AdminSettingsPage({
   const integrations = [
     { label: t('supabase'), configured: isSupabaseConfigured() },
     {
-      label: t('make'),
-      configured: Boolean(process.env.MAKE_REGISTRATION_WEBHOOK_URL)
+      label: t('telegramBot'),
+      configured: Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim())
     },
     {
-      label: t('webhookSecret'),
-      configured: Boolean(process.env.PAYMENT_WEBHOOK_SECRET)
+      label: t('telegramAlerts'),
+      configured: Boolean(
+        process.env.TELEGRAM_BOT_TOKEN?.trim() &&
+          process.env.TELEGRAM_ADMIN_CHAT_ID?.trim()
+      )
+    },
+    {
+      label: t('allpay'),
+      configured: Boolean(
+        process.env.ALLPAY_LOGIN?.trim() && process.env.ALLPAY_API_KEY?.trim()
+      )
     }
   ];
 

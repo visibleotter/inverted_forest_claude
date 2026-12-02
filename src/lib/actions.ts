@@ -2,12 +2,13 @@
 
 import { headers } from 'next/headers';
 import { z } from 'zod';
-import { legalLastUpdated } from './config';
+import { legalLastUpdated, siteConfig } from './config';
 import { getData } from './data';
 import { clientIpFrom, maskEmail, rateLimit } from './security';
 import type { Locale } from './types';
 import { seatsRemaining } from './types';
 import { normalizeTelegramContact } from './telegram-contact';
+import { alertAdmins } from './telegram/client';
 
 const registrationSchema = z.object({
   groupId: z.string().min(1).max(64),
@@ -138,6 +139,36 @@ export async function submitRegistration(
       participant_name: input.participantName || null
     });
 
+    // The owner hears about a sign-up the moment it happens, in Telegram,
+    // instead of finding it the next time they open the admin. It goes
+    // only to the owner's own chat; nothing here is logged.
+    const who = `${input.firstName} ${input.lastName}`.trim();
+    const lines = [
+      '🌲 Новая запись',
+      `${course.title.ru} — ${AUDIENCE_RU[group.audience]}, ${WEEKDAY_RU[group.weekday] ?? ''} ${group.time}`,
+      '',
+      `Записался: ${who}`
+    ];
+    if (input.participantName) {
+      const year = input.participantBirthYear
+        ? `, ${input.participantBirthYear} г.р.`
+        : '';
+      lines.push(`Ученик: ${input.participantName}${year}`);
+    }
+    lines.push(
+      `Telegram: ${input.telegramContact || '—'}`,
+      `Email: ${input.email}${input.phone ? ` · Телефон: ${input.phone}` : ''}`,
+      `Оплата: ${input.plan === 'full' ? 'весь курс сразу' : 'помесячно'}`,
+      '',
+      `${siteConfig.url}/ru/admin/groups/${group.id}`
+    );
+    // Capped at 4s: a slow Telegram must not hold up the visitor's way to
+    // the payment page.
+    await Promise.race([
+      alertAdmins(lines.join('\n')),
+      new Promise((resolve) => setTimeout(resolve, 4000))
+    ]);
+
     return {
       status: 'success',
       paymentUrl: result.paymentUrl,
@@ -190,6 +221,13 @@ export async function subscribeNewsletter(
     return { status: 'error' };
   }
 }
+
+const AUDIENCE_RU: Record<string, string> = {
+  adults: 'взрослые',
+  teens: 'подростки',
+  children: 'дети'
+};
+const WEEKDAY_RU = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 
 /** Fire-and-forget notification into the existing Make.com automation. */
 async function notifyMake(event: string, payload: Record<string, unknown>) {

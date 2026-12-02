@@ -442,8 +442,9 @@
       "configured": "Настроено",
       "notConfigured": "Не настроено",
       "supabase": "Supabase (база данных)",
-      "make": "Make.com (webhook регистраций)",
-      "webhookSecret": "Секрет платёжного вебхука",
+      "telegramBot": "Telegram-бот (TELEGRAM_BOT_TOKEN)",
+      "telegramAlerts": "Уведомления о записях в Telegram (TELEGRAM_ADMIN_CHAT_ID)",
+      "allpay": "Allpay API (ALLPAY_LOGIN и ALLPAY_API_KEY)",
       "docsNote": "Полное описание переменных — в файле .env.example и docs/ARCHITECTURE.md."
     },
     "actions": {

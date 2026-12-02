@@ -442,8 +442,9 @@
       "configured": "Configured",
       "notConfigured": "Not configured",
       "supabase": "Supabase (database)",
-      "make": "Make.com (registration webhook)",
-      "webhookSecret": "Payment webhook secret",
+      "telegramBot": "Telegram bot (TELEGRAM_BOT_TOKEN)",
+      "telegramAlerts": "Sign-up alerts in Telegram (TELEGRAM_ADMIN_CHAT_ID)",
+      "allpay": "Allpay API (ALLPAY_LOGIN and ALLPAY_API_KEY)",
       "docsNote": "The full list of variables is documented in .env.example and docs/ARCHITECTURE.md."
     },
     "actions": {
