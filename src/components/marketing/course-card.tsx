@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { siteConfig } from '@/lib/config';
 import { getData } from '@/lib/data';
 import type { Course, Locale, Teacher } from '@/lib/types';
 import { seatsRemaining } from '@/lib/types';
@@ -61,7 +62,7 @@ export async function CourseCard({ course }: { course: Course }) {
           </div>
 
           <h3 className="text-xl font-semibold">{lt(course.title, locale)}</h3>
-          {teacher && (
+          {siteConfig.showTeachers && teacher && (
             <p className="mt-1 text-sm text-muted-foreground">
               {lt(teacher.name, locale)}
             </p>

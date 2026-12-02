@@ -47,7 +47,14 @@ export const siteConfig = {
   whatsappUrl: envOr(
     process.env.NEXT_PUBLIC_WHATSAPP_URL,
     'https://wa.me/972549811838'
-  )
+  ),
+  /**
+   * Teacher blocks on the public site: the list on About, the teacher on
+   * each course page and their name on course cards. Off while there is a
+   * single teacher, who introduces himself in the About story. The data
+   * and the admin section stay; set this back to true when there are more.
+   */
+  showTeachers: false
 };
 
 /**

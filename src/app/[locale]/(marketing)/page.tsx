@@ -20,6 +20,7 @@ import { Section } from '@/components/ui/section';
 import { CourseExpandableCards } from '@/components/marketing/course-expandable-cards';
 import { SmoothScrollHero } from '@/components/ui/smooth-scroll-hero';
 // import { NewsletterForm } from '@/components/marketing/newsletter-form';
+import { visibleFaq, type FaqItem } from '@/lib/content/faq';
 import { getData } from '@/lib/data';
 import { cn } from '@/lib/utils';
 
@@ -64,7 +65,7 @@ export default async function HomePage({
     author: t(`testimonial${i}Author` as 'testimonial1Author')
   }));
 
-  const faqItems = tFaq.raw('items') as { q: string; a: string }[];
+  const faqItems = visibleFaq(tFaq.raw('items') as FaqItem[]);
 
   return (
     <>

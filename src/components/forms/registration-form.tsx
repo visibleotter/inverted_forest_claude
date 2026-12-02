@@ -403,15 +403,6 @@ export function RegistrationForm({
             {errors.agreement.message}
           </p>
         )}
-        <p className="mt-3 pl-7 text-sm leading-relaxed text-muted-foreground">
-          {t.rich('refundNote', {
-            terms: (chunks) => (
-              <Link href="/terms" className="underline hover:text-foreground" target="_blank">
-                {chunks}
-              </Link>
-            )
-          })}
-        </p>
       </div>
 
       {result.status === 'error' && (

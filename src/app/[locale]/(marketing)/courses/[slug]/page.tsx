@@ -326,8 +326,8 @@ export default async function CoursePage({ params: { locale, slug } }: Props) {
             </div>
           </Block>
 
-          {/* Teacher */}
-          {teacher && (
+          {/* Teacher — hidden while there is one; see siteConfig.showTeachers */}
+          {siteConfig.showTeachers && teacher && (
             <Block title={t('teacherTitle')}>
               <FadeIn>
                 <Card>
@@ -390,9 +390,6 @@ export default async function CoursePage({ params: { locale, slug } }: Props) {
                     {t('listenLink')}
                   </a>
                 )}
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t('refundShort')}
-                </p>
               </CardContent>
             </Card>
           </div>

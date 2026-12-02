@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { AccordionItem } from '@/components/ui/accordion';
 import { FadeIn } from '@/components/ui/fade-in';
+import { visibleFaq, type FaqItem } from '@/lib/content/faq';
 
 export async function generateMetadata({
   params: { locale }
@@ -19,7 +20,7 @@ export default async function FaqPage({
 }) {
   setRequestLocale(locale);
   const t = await getTranslations('faq');
-  const items = t.raw('items') as { q: string; a: string }[];
+  const items = visibleFaq(t.raw('items') as FaqItem[]);
 
   const jsonLd = {
     '@context': 'https://schema.org',

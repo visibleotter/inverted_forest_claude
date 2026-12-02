@@ -155,8 +155,7 @@
     "listenLink": "Listen to a fragment",
     "chooseGroup": "Choose a group",
     "groupSizeShort": "Up to {capacity} per group",
-    "onceAWeek": "Once a week, 60–90 minutes",
-    "refundShort": "Changed your mind? We refund within 24 hours of the first lesson, less the cost of one lesson."
+    "onceAWeek": "Once a week, 60–90 minutes"
   },
   "schedule": {
     "group": "Group",
@@ -239,7 +238,6 @@
     "telegramContact": "Telegram — username or phone number",
     "telegramContactPlaceholder": "@username or phone",
     "telegramContactHint": "No username? Give the phone number your Telegram account uses. We use it to find you if the invite link does not work.",
-    "refundNote": "Changed your mind after the first lesson? Write to us within 24 hours of it and we will refund your payment minus the cost of one lesson. Other cancellation terms are in the <terms>Terms and Conditions</terms>.",
     "successNoPaymentTitle": "You are registered!",
     "successNoPaymentText": "We have your registration. We will be in touch shortly to arrange payment, and after that we will send your invitation to the group’s private Telegram channel. Questions? Write to us:"
   },
@@ -640,7 +638,6 @@
     "readyTitle": "Payment received",
     "readyText": "Here is your personal link to the group's private Telegram channel. It works once and expires in 7 days.",
     "join": "Open the group channel",
-    "emailedToo": "We've emailed you the same link, in case now isn't a good moment.",
     "pendingTitle": "Payment not confirmed yet",
     "pendingText": "If you've just paid, give it a minute. If the payment failed, try again or write to us.",
     "manualTitle": "Something went wrong",

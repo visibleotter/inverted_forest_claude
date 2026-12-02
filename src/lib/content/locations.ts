@@ -220,7 +220,7 @@ export const contentPlaces: ContentPlace[] = [
         id: 'priceCard',
         title: s('Карточка цены справа', 'The travelling price card'),
         hint: s('Едет вдоль страницы курса справа — только на широком экране', 'Travels down the right of the course page — wide screens only'),
-        keys: ['pricingTitle', 'groupSizeShort', 'onceAWeek', 'chooseGroup', 'refundShort']
+        keys: ['pricingTitle', 'groupSizeShort', 'onceAWeek', 'chooseGroup']
       },
       {
         id: 'format',
@@ -327,7 +327,7 @@ export const contentPlaces: ContentPlace[] = [
       {
         id: 'fields',
         title: s('Поля формы', 'Form fields'),
-        keys: ['firstName', 'lastName', 'email', 'phone', 'phonePlaceholder', 'telegramContact', 'telegramContactPlaceholder', 'telegramContactHint', 'agreement', 'refundNote', 'submit', 'submitting']
+        keys: ['firstName', 'lastName', 'email', 'phone', 'phonePlaceholder', 'telegramContact', 'telegramContactPlaceholder', 'telegramContactHint', 'agreement', 'submit', 'submitting']
       },
       {
         id: 'errors',
@@ -465,7 +465,7 @@ export const contentPlaces: ContentPlace[] = [
     area: 'service',
     sections: [
       { id: 'waiting', title: s('Пока платёж проверяется', 'While the payment is checked'), keys: ['title', 'waiting'] },
-      { id: 'ready', title: s('Доступ выдан', 'Access granted'), keys: ['readyTitle', 'readyText', 'join', 'emailedToo'] },
+      { id: 'ready', title: s('Доступ выдан', 'Access granted'), keys: ['readyTitle', 'readyText', 'join'] },
       { id: 'pending', title: s('Платёж пока не подтверждён', 'Payment not confirmed yet'), keys: ['pendingTitle', 'pendingText'] },
       {
         id: 'manual',

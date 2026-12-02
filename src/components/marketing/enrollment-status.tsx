@@ -94,7 +94,6 @@ export function EnrollmentStatus({ enrollmentId, contactHref }: Props) {
           <Send className="mr-2 h-4 w-4" aria-hidden />
           {t('join')}
         </a>
-        <p className="mt-4 text-sm text-muted-foreground">{t('emailedToo')}</p>
       </div>
     );
   }

@@ -6,6 +6,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FadeIn } from '@/components/ui/fade-in';
 import { Section } from '@/components/ui/section';
+import { siteConfig } from '@/lib/config';
 import { getData } from '@/lib/data';
 import type { Locale } from '@/lib/types';
 import { lt } from '@/lib/utils';
@@ -60,7 +61,8 @@ export default async function AboutPage({
         </FadeIn>
       </Section>
 
-      {/* Teachers, folded in from the page that used to hold them */}
+      {/* Teachers — hidden while there is one; see siteConfig.showTeachers */}
+      {siteConfig.showTeachers && (
       <Section
         className="section-soft"
         title={tTeachers('title')}
@@ -128,6 +130,7 @@ export default async function AboutPage({
           })}
         </div>
       </Section>
+      )}
 
       <Section title={t('valuesTitle')}>
         <div className="grid gap-6 lg:grid-cols-3">
