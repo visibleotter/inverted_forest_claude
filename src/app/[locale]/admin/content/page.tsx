@@ -16,6 +16,7 @@ import {
   loadDefaults,
   loadOverrides
 } from '@/lib/content/messages';
+import { isRichKey } from '@/lib/content/rich-keys';
 import { getData, isDemoMode } from '@/lib/data';
 import type { Locale } from '@/lib/types';
 import { lt } from '@/lib/utils';
@@ -126,7 +127,8 @@ export default async function AdminContentPage({
           defaultRu: flatRu[key] ?? '',
           defaultEn: flatEn[key] ?? '',
           ru: overridesRu[key] ?? flatRu[key] ?? '',
-          en: overridesEn[key] ?? flatEn[key] ?? ''
+          en: overridesEn[key] ?? flatEn[key] ?? '',
+          rich: isRichKey(key)
         };
       })
     })

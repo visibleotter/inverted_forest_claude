@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { FadeIn } from '@/components/ui/fade-in';
+import { RichText } from '@/components/ui/rich-text';
 import { AgeFilter } from '@/components/marketing/age-filter';
 import { CourseCard } from '@/components/marketing/course-card';
 import { getData } from '@/lib/data';
@@ -41,7 +42,9 @@ export default async function CoursesPage({
         <h1 className="text-balance text-4xl font-semibold sm:text-5xl">
           {t('title')}
         </h1>
-        <p className="mt-4 text-lg text-muted-foreground">{t('intro')}</p>
+        <div className="mt-4 text-lg text-muted-foreground">
+          <RichText text={t('intro')} />
+        </div>
       </FadeIn>
 
       {courses.length === 0 ? (

@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { AccordionItem } from '@/components/ui/accordion';
 import { FadeIn } from '@/components/ui/fade-in';
+import { RichText } from '@/components/ui/rich-text';
 import { visibleFaq, type FaqItem } from '@/lib/content/faq';
+import { plainText } from '@/lib/rich-text';
 
 export async function generateMetadata({
   params: { locale }
@@ -28,7 +30,7 @@ export default async function FaqPage({
     mainEntity: items.map((item) => ({
       '@type': 'Question',
       name: item.q,
-      acceptedAnswer: { '@type': 'Answer', text: item.a }
+      acceptedAnswer: { '@type': 'Answer', text: plainText(item.a) }
     }))
   };
 
@@ -42,7 +44,9 @@ export default async function FaqPage({
         <h1 className="text-balance text-4xl font-semibold sm:text-5xl">
           {t('title')}
         </h1>
-        <p className="mt-4 text-lg text-muted-foreground">{t('intro')}</p>
+        <div className="mt-4 text-lg text-muted-foreground">
+          <RichText text={t('intro')} />
+        </div>
       </FadeIn>
 
       <FadeIn className="mt-12 max-w-3xl rounded-card border border-border bg-card px-6">

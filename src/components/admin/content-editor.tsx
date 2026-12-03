@@ -4,6 +4,7 @@ import { ExternalLink, EyeOff, RotateCcw, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
+import { RichField } from '@/components/admin/rich-field';
 import { useSavedNotice } from '@/components/admin/save-feedback';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,6 +20,8 @@ export interface ContentRow {
   defaultEn: string;
   ru: string;
   en: string;
+  /** Body copy the site renders with formatting: gets the text tools. */
+  rich?: boolean;
 }
 
 export interface ContentGroup {
@@ -61,14 +64,28 @@ function Field({
   name,
   label,
   value,
-  fallback
+  fallback,
+  rich
 }: {
   id: string;
   name: string;
   label: string;
   value: string;
   fallback: string;
+  rich?: boolean;
 }) {
+  if (rich) {
+    return (
+      <RichField
+        id={id}
+        name={name}
+        label={label}
+        value={value}
+        fallback={fallback}
+        className={box}
+      />
+    );
+  }
   return (
     <div>
       <label
@@ -272,6 +289,7 @@ export function ContentEditor({ namespace, place, groups }: Props) {
                         label="RU"
                         value={row.ru}
                         fallback={row.defaultRu}
+                        rich={row.rich}
                       />
                       <Field
                         id={`en-${row.key}`}
@@ -279,8 +297,14 @@ export function ContentEditor({ namespace, place, groups }: Props) {
                         label="EN"
                         value={row.en}
                         fallback={row.defaultEn}
+                        rich={row.rich}
                       />
                     </div>
+                    {row.rich && (
+                      <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                        {t('toolHint')}
+                      </p>
+                    )}
                   </div>
                 );
               })}

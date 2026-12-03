@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FadeIn } from '@/components/ui/fade-in';
+import { RichText } from '@/components/ui/rich-text';
 import { siteConfig } from '@/lib/config';
 import { cn } from '@/lib/utils';
 
@@ -33,7 +34,9 @@ export default async function ContactsPage({
         <h1 className="text-balance text-4xl font-semibold sm:text-5xl">
           {t('title')}
         </h1>
-        <p className="mt-4 text-lg text-muted-foreground">{t('intro')}</p>
+        <div className="mt-4 text-lg text-muted-foreground">
+          <RichText text={t('intro')} />
+        </div>
       </FadeIn>
 
       <div className="mt-12 max-w-xl">

@@ -6,6 +6,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FadeIn } from '@/components/ui/fade-in';
 import { PulseBeams } from '@/components/ui/pulse-beams';
+import { RichText } from '@/components/ui/rich-text';
 import { Section } from '@/components/ui/section';
 import { siteConfig } from '@/lib/config';
 import { getData } from '@/lib/data';
@@ -50,15 +51,17 @@ export default async function AboutPage({
           <h1 className="text-balance text-4xl font-semibold sm:text-5xl">
             {t('title')}
           </h1>
-          <p className="mt-4 text-lg text-muted-foreground">{t('intro')}</p>
+          <div className="mt-4 text-lg text-muted-foreground">
+            <RichText text={t('intro')} />
+          </div>
         </FadeIn>
       </div>
 
       <Section title={t('storyTitle')}>
         <FadeIn className="max-w-3xl space-y-5 text-lg leading-relaxed text-muted-foreground">
-          <p>{t('story1')}</p>
-          <p>{t('story2')}</p>
-          <p>{t('story3')}</p>
+          <RichText text={t('story1')} />
+          <RichText text={t('story2')} />
+          <RichText text={t('story3')} />
         </FadeIn>
       </Section>
 
@@ -156,7 +159,9 @@ export default async function AboutPage({
       <Section className="section-soft">
         <FadeIn className="mx-auto flex max-w-xl flex-col items-center gap-4 text-center">
           <h2 className="text-3xl font-semibold">{t('ctaTitle')}</h2>
-          <p className="text-muted-foreground">{t('ctaText')}</p>
+          <div className="text-muted-foreground">
+            <RichText text={t('ctaText')} />
+          </div>
         </FadeIn>
         <PulseBeams className="-mt-10 sm:-mt-6">
           <Link

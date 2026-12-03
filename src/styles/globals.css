@@ -206,10 +206,18 @@
    * picture to look at — blurred and dimmed so it reads as firelight
    * behind the cards and leaves the attention on the words. The filter is
    * on the flame itself, which still blends; on a wrapper it would not.
+   *
+   * The film's edges are feathered to nothing with a mask, also on the
+   * flame itself. Screen only drops black where there is ground to blend
+   * with, and the band's ground fades out at its lower edge into the
+   * page: a hard-edged film reaching that fade showed as a black slab.
+   * Feathered, there is no black left to show anywhere.
    */
   .campfire-flame {
     mix-blend-mode: screen;
     filter: blur(6px) brightness(0.8);
+    -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
+    mask-image: radial-gradient(closest-side, #000 55%, transparent);
   }
 
   /*

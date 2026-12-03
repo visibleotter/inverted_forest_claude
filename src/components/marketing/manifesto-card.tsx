@@ -1,4 +1,5 @@
 import { FadeIn } from '@/components/ui/fade-in';
+import { RichText } from '@/components/ui/rich-text';
 import { cn } from '@/lib/utils';
 
 /**
@@ -23,12 +24,13 @@ export function ManifestoCard({
   tone,
   delay = 0,
   className,
-  children
+  text
 }: {
   tone: keyof typeof TONES;
   delay?: number;
   className?: string;
-  children: React.ReactNode;
+  /** The admin's copy, formatting markup and all. */
+  text: string;
 }) {
   const slab = { background: TONES[tone] };
   return (
@@ -50,9 +52,10 @@ export function ManifestoCard({
       */}
       <div className="manifesto-card-pane">
         <FadeIn delay={delay}>
-          <p className="text-pretty text-lg leading-relaxed text-paper/90">
-            {children}
-          </p>
+          <RichText
+            text={text}
+            className="text-pretty text-lg leading-relaxed text-paper/90"
+          />
         </FadeIn>
       </div>
     </div>
