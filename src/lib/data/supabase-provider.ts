@@ -498,7 +498,13 @@ export class SupabaseProvider implements DataProvider {
         currency: course.currency,
         items: [
           {
-            name: isFull ? `${title} · ${months} mo` : title,
+            // The line the payer sees on Allpay's page and on the receipt, so
+            // in their language: "· курс целиком, 3 мес." / "· full course, 3 months".
+            name: isFull
+              ? input.locale === 'en'
+                ? `${title} · full course, ${months} ${months === 1 ? 'month' : 'months'}`
+                : `${title} · курс целиком, ${months} мес.`
+              : title,
             price: isFull ? course.monthlyPrice * months : course.monthlyPrice,
             qty: 1,
             vat: vatRate()
