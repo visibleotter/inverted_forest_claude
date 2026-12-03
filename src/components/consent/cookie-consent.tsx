@@ -152,10 +152,13 @@ export function CookieConsent() {
               </div>
 
               <div className="flex flex-col gap-2 sm:flex-row">
-                <Button variant="accent" onClick={() => commit(ACCEPT_ALL)}>
+                <Button variant="primary" onClick={() => commit(ACCEPT_ALL)}>
                   {t('acceptAll')}
                 </Button>
-                {/* Same weight as accept — rejecting must not be harder. */}
+                {/*
+                  Same weight as accept — rejecting must not be harder. That
+                  is also why these are not the site's glowing CTA pill.
+                */}
                 <Button variant="outline" onClick={() => commit(DENY_ALL)}>
                   {t('rejectAll')}
                 </Button>
@@ -263,7 +266,7 @@ export function CookieConsent() {
                 <Button variant="outline" onClick={() => commit(DENY_ALL)}>
                   {t('rejectAll')}
                 </Button>
-                <Button variant="accent" onClick={() => commit(draft)}>
+                <Button variant="primary" onClick={() => commit(draft)}>
                   {t('save')}
                 </Button>
               </div>
