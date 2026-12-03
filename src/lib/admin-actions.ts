@@ -18,7 +18,7 @@ import { emit } from './events';
 import { getCheckoutProvider } from './payments';
 import { getNumericSettings } from './settings';
 import { createSupabaseAdminClient } from './supabase/server';
-import { revokeChatInviteLink } from './telegram/client';
+import { revokeChatInviteLink, TelegramError } from './telegram/client';
 import { normalizeTelegramContact } from './telegram-contact';
 
 /**
@@ -52,6 +52,22 @@ function refresh() {
 
 const idSchema = z.string().uuid();
 
+/**
+ * A Telegram refusal, said so the admin can act on it. It used to escape
+ * the action unhandled, and the button simply did nothing visible.
+ */
+function telegramFailure(error: unknown): ActionResult {
+  if (error instanceof TelegramError) {
+    return {
+      ok: false,
+      error: /chat not found/i.test(error.description)
+        ? 'telegram_chat_not_found'
+        : `Telegram: ${error.description}`
+    };
+  }
+  throw error;
+}
+
 /** Mint access by hand — a payment taken outside Allpay, or a retry. */
 export async function adminGrantAccess(
   enrollmentId: string
@@ -62,7 +78,13 @@ export async function adminGrantAccess(
     return { ok: false, error: 'bad_id' };
   }
 
-  const result = await grantAccess(enrollmentId);
+  let result: Awaited<ReturnType<typeof grantAccess>>;
+  try {
+    result = await grantAccess(enrollmentId);
+  } catch (error) {
+    refresh();
+    return telegramFailure(error);
+  }
   refresh();
 
   if (result.status === 'invite') {
@@ -118,7 +140,13 @@ export async function adminResendInvite(
     .eq('id', enrollmentId)
     .neq('telegram_access_status', 'joined');
 
-  const result = await grantAccess(enrollmentId);
+  let result: Awaited<ReturnType<typeof grantAccess>>;
+  try {
+    result = await grantAccess(enrollmentId);
+  } catch (error) {
+    refresh();
+    return telegramFailure(error);
+  }
   refresh();
 
   if (result.status !== 'invite') {
@@ -296,7 +324,13 @@ export async function adminMoveGroup(
     })
     .eq('id', enrollmentId);
 
-  const result = await grantAccess(enrollmentId);
+  let result: Awaited<ReturnType<typeof grantAccess>>;
+  try {
+    result = await grantAccess(enrollmentId);
+  } catch (error) {
+    refresh();
+    return telegramFailure(error);
+  }
   refresh();
 
   return result.status === 'invite'
@@ -358,7 +392,13 @@ export async function adminRecordManualPayment(input: {
     reference
   });
 
-  const result = await grantAccess(enrollmentId);
+  let result: Awaited<ReturnType<typeof grantAccess>>;
+  try {
+    result = await grantAccess(enrollmentId);
+  } catch (error) {
+    refresh();
+    return telegramFailure(error);
+  }
   refresh();
 
   return result.status === 'unavailable'

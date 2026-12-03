@@ -452,6 +452,7 @@
       "title": "Actions",
       "grant": "Grant access",
       "resend": "New invite",
+      "telegramChatNotFound": "The bot cannot see this group's channel. Check the channel ID in the group settings, and that the bot is a channel admin allowed to invite via link.",
       "revoke": "Revoke access",
       "cancelSubscription": "Cancel subscription",
       "confirmRevoke": "Revoke access? The student will be removed from the group channel.",

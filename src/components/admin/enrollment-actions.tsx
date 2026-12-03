@@ -227,7 +227,9 @@ export function EnrollmentActions({
             ? t('done')
             : result.error === 'demo_mode'
               ? t('demoMode')
-              : result.error}
+              : result.error === 'telegram_chat_not_found'
+                ? t('telegramChatNotFound')
+                : result.error}
         </p>
       )}
     </div>

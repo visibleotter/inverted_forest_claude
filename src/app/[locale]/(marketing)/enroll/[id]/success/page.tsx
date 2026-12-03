@@ -23,7 +23,9 @@ export default function EnrollSuccessPage({
       <div className="mx-auto max-w-xl">
         <EnrollmentStatus
           enrollmentId={id}
-          contactHref={`mailto:${siteConfig.contactEmail}`}
+          // Telegram, not mailto: a mailto link does nothing on a
+          // computer without a mail program, and Telegram is where we answer.
+          contactHref={siteConfig.telegramUrl}
         />
       </div>
     </div>
