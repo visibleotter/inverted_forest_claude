@@ -1,6 +1,7 @@
 'use client';
 
 import { ChevronDown } from 'lucide-react';
+import { RichText } from '@/components/ui/rich-text';
 import { cn } from '@/lib/utils';
 
 interface AccordionItemProps {
@@ -24,9 +25,10 @@ export function AccordionItem({ question, answer }: AccordionItemProps) {
           aria-hidden
         />
       </summary>
-      <p className="mt-3 pr-8 text-sm leading-relaxed text-muted-foreground">
-        {answer}
-      </p>
+      <RichText
+        text={answer}
+        className="mt-3 pr-8 text-sm leading-relaxed text-muted-foreground"
+      />
     </details>
   );
 }

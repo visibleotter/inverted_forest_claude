@@ -16,6 +16,7 @@ import { AccordionItem } from '@/components/ui/accordion';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FadeIn } from '@/components/ui/fade-in';
+import { RichText } from '@/components/ui/rich-text';
 import { Section } from '@/components/ui/section';
 import { CourseExpandableCards } from '@/components/marketing/course-expandable-cards';
 import { ManifestoCard } from '@/components/marketing/manifesto-card';
@@ -87,9 +88,9 @@ export default async function HomePage({
           <h1 className="max-w-3xl text-balance text-4xl font-semibold leading-tight sm:text-5xl lg:text-6xl">
             {t('heroTitle')}
           </h1>
-          <p className="max-w-2xl text-lg leading-relaxed text-paper/80">
-            {t('heroSubtitle')}
-          </p>
+          <div className="max-w-2xl text-lg leading-relaxed text-paper/80">
+            <RichText text={t('heroSubtitle')} />
+          </div>
           <Link
             href="/courses"
             className={cn(
@@ -135,7 +136,10 @@ export default async function HomePage({
         */}
         <div className="relative mx-auto mt-8 max-w-2xl sm:mt-12 lg:max-w-6xl">
           <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="relative w-[min(120vw,44rem)] shrink-0">
+            {/* As tall as the cards and no taller (36rem at most): below
+                them the band's ground fades into the page, and the film
+                over a fading ground shows its black. */}
+            <div className="relative aspect-square h-full max-h-[36rem] shrink-0">
               <span className="campfire-glow" />
               <picture>
                 <source
@@ -159,9 +163,8 @@ export default async function HomePage({
                 key={i}
                 tone={i === 0 ? 'glow' : 'sage'}
                 delay={i * 0.15}
-              >
-                {part}
-              </ManifestoCard>
+                text={part}
+              />
             ))}
           </div>
         </div>
@@ -192,9 +195,10 @@ export default async function HomePage({
                   <h3 className="font-sans text-base font-semibold">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {item.text}
-                  </p>
+                  <RichText
+                    text={item.text}
+                    className="mt-2 text-sm leading-relaxed text-muted-foreground"
+                  />
                 </CardContent>
               </Card>
             </FadeIn>
@@ -220,9 +224,11 @@ export default async function HomePage({
                 <h3 className="font-sans text-base font-semibold text-paper">
                   {step.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-paper/70">
-                  {step.text}
-                </p>
+                <RichText
+                  text={step.text}
+                  as="div"
+                  className="mt-2 text-sm leading-relaxed text-paper/70"
+                />
               </li>
             </FadeIn>
           ))}
