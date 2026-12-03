@@ -13,6 +13,7 @@ import { siteConfig } from '@/lib/config';
 import { HONEYPOT_FIELD } from '@/lib/honeypot';
 import { normalizeTelegramContact } from '@/lib/telegram-contact';
 import type { AgeGroup } from '@/lib/types';
+import { FULL_PAYMENT_DISCOUNT_PERCENT, fullCoursePrice, monthlyTotal } from '@/lib/pricing';
 import { cn, formatPrice } from '@/lib/utils';
 
 interface Props {
@@ -333,7 +334,9 @@ export function RegistrationForm({
           {(['monthly', 'full'] as const).map((option) => {
             const selected = plan === option;
             const total =
-              option === 'full' ? monthlyPrice * durationMonths : monthlyPrice;
+              option === 'full'
+                ? fullCoursePrice(monthlyPrice, durationMonths)
+                : monthlyPrice;
             return (
               <label
                 key={option}
@@ -356,6 +359,11 @@ export function RegistrationForm({
                   <span className="font-medium">
                     {option === 'monthly' ? t('planMonthly') : t('planFull')}
                   </span>
+                  {option === 'full' && (
+                    <span className="ml-auto rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
+                      −{FULL_PAYMENT_DISCOUNT_PERCENT}%
+                    </span>
+                  )}
                 </span>
                 <span className="mt-2 block font-display text-xl font-semibold">
                   {formatPrice(total, currency, locale as 'ru' | 'en')}
@@ -364,11 +372,23 @@ export function RegistrationForm({
                       / {t('priceNote')}
                     </span>
                   )}
+                  {option === 'full' && (
+                    <span className="ml-2 font-sans text-sm font-normal text-muted-foreground line-through">
+                      {formatPrice(
+                        monthlyTotal(monthlyPrice, durationMonths),
+                        currency,
+                        locale as 'ru' | 'en'
+                      )}
+                    </span>
+                  )}
                 </span>
                 <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">
                   {option === 'monthly'
                     ? t('planMonthlyNote', { months: durationMonths })
-                    : t('planFullNote', { months: durationMonths })}
+                    : t('planFullNote', {
+                        months: durationMonths,
+                        percent: FULL_PAYMENT_DISCOUNT_PERCENT
+                      })}
                 </span>
               </label>
             );
