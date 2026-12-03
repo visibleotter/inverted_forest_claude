@@ -49,24 +49,32 @@ export function weekdayOf(date: string): number {
   return new Date(`${date}T12:00:00Z`).getUTCDay();
 }
 
-/** Lessons starting within this many minutes get their reminder now. */
-const LEAD_MINUTES = 65;
-
 /**
- * The lesson this group has starting within the next hour, if any.
- * Lessons are weekly on the group's weekday, from its start date to its
- * end date inclusive.
+ * The lesson this group has later today, if any — "today" by the group's
+ * own clock. Lessons are weekly on the group's weekday, from its start
+ * date to its end date inclusive. A lesson that has already begun is not
+ * returned: a reminder after the fact is noise.
  */
-export function upcomingLesson(group: LessonGroup, now: Date): { date: string; at: Date } | null {
-  const horizon = new Date(now.getTime() + LEAD_MINUTES * 60_000);
-  const first = dateIn(now, group.timezone);
-  const last = dateIn(horizon, group.timezone);
-  for (const date of first === last ? [first] : [first, last]) {
-    if (weekdayOf(date) !== group.weekday) continue;
-    if (date < group.startDate) continue;
-    if (group.endDate && date > group.endDate) continue;
-    const at = zonedInstant(date, group.startTime, group.timezone);
-    if (at > now && at <= horizon) return { date, at };
-  }
-  return null;
+export function lessonToday(group: LessonGroup, now: Date): { date: string; at: Date } | null {
+  const date = dateIn(now, group.timezone);
+  if (weekdayOf(date) !== group.weekday) return null;
+  if (date < group.startDate) return null;
+  if (group.endDate && date > group.endDate) return null;
+  const at = zonedInstant(date, group.startTime, group.timezone);
+  return at > now ? { date, at } : null;
+}
+
+/** Messages to students go out only between these hours. */
+export const QUIET_HOURS = { from: 21, until: 9, timeZone: 'Asia/Jerusalem' } as const;
+
+/** True at night, by the clock in Israel: 21:00 to 09:00. */
+export function isQuietHour(now: Date): boolean {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: QUIET_HOURS.timeZone,
+      hour: '2-digit',
+      hourCycle: 'h23'
+    }).format(now)
+  );
+  return hour >= QUIET_HOURS.from || hour < QUIET_HOURS.until;
 }

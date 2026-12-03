@@ -3,7 +3,12 @@ import { grantAccess, revokeAccess } from '@/lib/access';
 import { isDemoMode } from '@/lib/data';
 import { sendPastDueEmail } from '@/lib/email/notify';
 import { emit, redeliverPending } from '@/lib/events';
-import { notifyPastDue, sendAccessEndingNotices } from '@/lib/notify/student';
+import {
+  sendAccessEndingNotices,
+  sendLessonReminders,
+  sendPastDueNotices,
+  sendStartNotices
+} from '@/lib/notify/student';
 import { getCheckoutProvider } from '@/lib/payments';
 import { secretsMatch } from '@/lib/security';
 import { getNumericSettings } from '@/lib/settings';
@@ -21,7 +26,9 @@ import { alertAdmins } from '@/lib/telegram/client';
  * built on polling `subscriptionstatus` rather than on an event that does
  * not exist.
  *
- * Scheduled daily, because a Vercel Hobby account allows nothing more
+ * Scheduled daily at 08:00 UTC — about 10:00 in Israel in winter, 11:00 in
+ * summer; Hobby crons fire somewhere within the hour — so that messages to
+ * students, lesson reminders included, land in the morning, because a Vercel Hobby account allows nothing more
  * frequent. Everything here tolerates that: grace periods are measured in
  * days, an abandoned checkout holding a place for a few extra hours costs
  * nothing, and a grant that failed at payment time is already being
@@ -65,7 +72,12 @@ export async function GET(request: NextRequest) {
     ['missedCharges', () => pollSubscriptions(settings.grace_period_days)],
     ['graceElapsed', () => enforceGrace()],
     ['completed', () => completeFinished()],
+    // Messages to students, after the tasks that decide them. They go out
+    // only in the daytime; the schedule in vercel.json is set for that.
+    ['pastDueNotices', () => sendPastDueNotices()],
     ['accessEndingNotices', () => sendAccessEndingNotices()],
+    ['startNotices', () => sendStartNotices()],
+    ['lessonReminders', () => sendLessonReminders()],
     ['retriedGrants', () => retryFailedGrants()],
     ['redelivered', () => redeliverPending()]
   ] as const) {
@@ -192,9 +204,6 @@ async function pollSubscriptions(graceDays: number): Promise<number> {
     // to re-enter card details on an Allpay subscription, so the email
     // points at us rather than pretending there is a button to press.
     await sendPastDueEmail(enrollment.id as string, graceDays, null);
-    await notifyPastDue(enrollment.id as string, graceUntil, state).catch((error) =>
-      console.warn(`[cron] past-due message failed for ${enrollment.id}`, error)
-    );
     flagged += 1;
   }
 
