@@ -136,6 +136,7 @@ export class SeedProvider implements DataProvider {
           paidThrough: enr.paidThrough,
           graceUntil: enr.graceUntil,
           telegramAccessStatus: enr.telegramAccessStatus,
+          botStarted: enr.telegramAccessStatus === 'joined',
           orderId: enr.orderId,
           createdAt: enr.createdAt
         } satisfies EnrollmentAdminRow;

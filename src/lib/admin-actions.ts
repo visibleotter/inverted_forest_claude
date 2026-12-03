@@ -424,9 +424,28 @@ export async function adminRecordManualPayment(input: {
     return { ok: false, error: error.message };
   }
 
+  // A monthly plan paid by hand pays for one month from where coverage
+  // stood (or from today, if it had lapsed or never started). Without this
+  // the morning sweep would find the old date still in the past and mark
+  // the student past due again the next day.
+  const { data: current } = await db
+    .from('enrollments')
+    .select('plan, paid_through')
+    .eq('id', enrollmentId)
+    .maybeSingle();
+  const today = new Date().toISOString().slice(0, 10);
+  const from =
+    current?.paid_through && (current.paid_through as string) > today
+      ? (current.paid_through as string)
+      : today;
+  const extended =
+    current?.plan === 'monthly' && error?.code !== '23505'
+      ? { paid_through: plusOneMonth(from) }
+      : {};
+
   await db
     .from('enrollments')
-    .update({ status: 'active', grace_until: null, pending_expires_at: null })
+    .update({ status: 'active', grace_until: null, pending_expires_at: null, ...extended })
     .eq('id', enrollmentId);
 
   await emit('payment.succeeded', enrollmentId, {
@@ -450,6 +469,33 @@ export async function adminRecordManualPayment(input: {
     : { ok: true, message: 'recorded' };
 }
 
+function plusOneMonth(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  // Clamp to the last day of the next month: 31 January → 28/29 February.
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(d, last))).toISOString().slice(0, 10);
+}
+
+/**
+ * Put an unmatched payment away without attaching it — a test payment, a
+ * duplicate already recorded by hand. Kept in the table, only hidden.
+ */
+export async function adminDismissOrphan(orphanId: string): Promise<ActionResult> {
+  const blocked = await guard();
+  if (blocked) return blocked;
+  if (!idSchema.safeParse(orphanId).success) return { ok: false, error: 'bad_id' };
+
+  const db = createSupabaseAdminClient();
+  const { error } = await db
+    .from('orphan_payments')
+    .update({ resolved_at: new Date().toISOString() })
+    .eq('id', orphanId)
+    .is('resolved_at', null);
+  if (error) return { ok: false, error: error.message };
+  refresh();
+  return { ok: true, message: 'dismissed' };
+}
+
 /** Attach an unmatched payment to the enrollment it belongs to. */
 export async function adminResolveOrphan(
   orphanId: string,
@@ -457,6 +503,9 @@ export async function adminResolveOrphan(
 ): Promise<ActionResult> {
   const blocked = await guard();
   if (blocked) return blocked;
+  if (!idSchema.safeParse(orphanId).success || !idSchema.safeParse(enrollmentId).success) {
+    return { ok: false, error: 'bad_id' };
+  }
 
   const db = createSupabaseAdminClient();
   const { data: orphan } = await db
@@ -490,10 +539,22 @@ export async function adminResolveOrphan(
 
   await db
     .from('enrollments')
-    .update({ status: 'active' })
+    .update({ status: 'active', grace_until: null, pending_expires_at: null })
     .eq('id', enrollmentId);
 
-  await grantAccess(enrollmentId);
+  await emit('payment.succeeded', enrollmentId, {
+    provider: 'allpay',
+    amount: orphan.amount,
+    currency: orphan.currency,
+    reference: `orphan:${orphan.id}`
+  });
+
+  try {
+    await grantAccess(enrollmentId);
+  } catch (failure) {
+    refresh();
+    return telegramFailure(failure);
+  }
   refresh();
   return { ok: true, message: 'resolved' };
 }
