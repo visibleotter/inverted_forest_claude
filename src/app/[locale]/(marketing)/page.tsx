@@ -119,47 +119,51 @@ export default async function HomePage({
           </h2>
         </FadeIn>
         {/*
-          Two voices with the fire between them: side by side on a wide
-          screen, stacked with the fire in the middle below that — so the
-          flame is in view right under the heading rather than a screen
-          further down.
+          Two voices at one height, side by side on a wide screen and
+          stacked below that, with the fire behind them as the ground they
+          stand on: it glows through the gap and around the edges, blurred
+          so it lights the scene rather than competing with the words.
+
+          The fire's black ground is dropped with a screen blend, so only
+          the flame lands on the forest. Nothing between it and the section
+          may carry a filter, mask, opacity, transform or z-index — any of
+          them makes a stacking context, the flame then blends against
+          nothing and the black square comes back. Hence the centring by
+          flex rather than translate, and no z-index: the cards paint over
+          it simply by coming later. Visitors who asked for reduced motion
+          get a single still frame.
         */}
-        <div className="mx-auto mt-8 grid max-w-2xl items-center gap-2 sm:mt-12 xl:max-w-6xl xl:grid-cols-[minmax(0,1fr)_minmax(0,17rem)_minmax(0,1fr)]">
-          {manifesto[0] && (
-            <ManifestoCard tone="glow" className="xl:-translate-y-8">
-              {manifesto[0]}
-            </ManifestoCard>
-          )}
-          {/*
-            The fire. Its black ground is dropped with a screen blend, so
-            only the flame lands on the forest. Nothing between it and the
-            section may carry a filter, mask or opacity — that would blend
-            it against nothing and bring the black square back. Visitors
-            who asked for reduced motion get a single still frame.
-          */}
-          <div className="relative mx-auto w-[min(72vw,18rem)] xl:w-full">
-            <span aria-hidden className="campfire-glow" />
-            <picture>
-              <source
-                srcSet="/images/flame-still.webp"
-                media="(prefers-reduced-motion: reduce)"
-              />
-              <img
-                src="/images/flame.webp"
-                alt=""
-                aria-hidden
-                width={480}
-                height={480}
-                decoding="async"
-                className="campfire-flame relative -mx-[20%] block h-auto w-[140%] max-w-none select-none"
-              />
-            </picture>
+        <div className="relative mx-auto mt-8 max-w-2xl sm:mt-12 lg:max-w-6xl">
+          <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="relative w-[min(120vw,44rem)] shrink-0">
+              <span className="campfire-glow" />
+              <picture>
+                <source
+                  srcSet="/images/flame-still.webp"
+                  media="(prefers-reduced-motion: reduce)"
+                />
+                <img
+                  src="/images/flame.webp"
+                  alt=""
+                  width={480}
+                  height={480}
+                  decoding="async"
+                  className="campfire-flame relative block h-auto w-full select-none"
+                />
+              </picture>
+            </div>
           </div>
-          {manifesto[1] && (
-            <ManifestoCard tone="sage" delay={0.15} className="xl:translate-y-16">
-              {manifesto[1]}
-            </ManifestoCard>
-          )}
+          <div className="grid gap-2 lg:grid-cols-2 lg:gap-6">
+            {manifesto.map((part, i) => (
+              <ManifestoCard
+                key={i}
+                tone={i === 0 ? 'glow' : 'sage'}
+                delay={i * 0.15}
+              >
+                {part}
+              </ManifestoCard>
+            ))}
+          </div>
         </div>
       </Section>
 

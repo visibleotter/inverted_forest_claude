@@ -202,13 +202,14 @@
 
   /*
    * The fire behind the manifesto. The flame is a film on black: a screen
-   * blend drops the black and keeps the light. It is dimmed a little —
-   * text sits over it — and the glow beneath is the light it throws on
-   * the clearing.
+   * blend drops the black and keeps the light. It is background, not a
+   * picture to look at — blurred and dimmed so it reads as firelight
+   * behind the cards and leaves the attention on the words. The filter is
+   * on the flame itself, which still blends; on a wrapper it would not.
    */
   .campfire-flame {
     mix-blend-mode: screen;
-    filter: brightness(0.85);
+    filter: blur(6px) brightness(0.8);
   }
 
   /*
@@ -288,8 +289,12 @@
    * and narrows behind the pane, the pane leans aside, and two glass
    * motes drift out from behind it.
    */
+  /* A column, so the pane fills the card when a grid row stretches it:
+     the two voices stand at one height whatever their length. */
   .manifesto-card {
     position: relative;
+    display: flex;
+    flex-direction: column;
     margin: 2rem 0.25rem;
   }
 
@@ -330,6 +335,7 @@
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     box-shadow: 0 20px 60px -30px rgb(0 0 0 / 0.6);
+    flex: 1 1 auto;
     padding: 1.5rem;
     transition: transform 0.5s;
   }
