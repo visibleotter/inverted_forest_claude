@@ -3,13 +3,13 @@ import {
   CalendarCheck,
   CreditCard,
   MessagesSquare,
-  Quote,
   Send,
   Sparkles,
   Users,
   Video
 } from 'lucide-react';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { AccordionItem } from '@/components/ui/accordion';
@@ -60,11 +60,6 @@ export default async function HomePage({
     { icon: Send, title: t('how3Title'), text: t('how3Text') },
     { icon: Video, title: t('how4Title'), text: t('how4Text') }
   ];
-
-  const testimonials = [1, 2, 3].map((i) => ({
-    text: t(`testimonial${i}` as 'testimonial1'),
-    author: t(`testimonial${i}Author` as 'testimonial1Author')
-  }));
 
   const faqItems = visibleFaq(tFaq.raw('items') as FaqItem[]);
 
@@ -230,25 +225,34 @@ export default async function HomePage({
         </ol>
       </Section>
 
-      {/* Testimonials */}
+      {/*
+        Testimonial — one real message from a parent, shown as the
+        screenshot it is. The image is Russian, so its words are also the
+        alt text, and the English page shows a translation under it.
+      */}
       <Section title={t('testimonialsTitle')}>
-        <div className="grid gap-6 lg:grid-cols-3">
-          {testimonials.map((item, i) => (
-            <FadeIn key={item.author} delay={i * 0.08}>
-              <Card className="h-full">
-                <CardContent className="flex h-full flex-col">
-                  <Quote className="mb-4 h-6 w-6 text-accent" aria-hidden />
-                  <blockquote className="flex-1 text-base leading-relaxed">
-                    {item.text}
-                  </blockquote>
-                  <p className="mt-4 text-sm font-medium text-muted-foreground">
-                    — {item.author}
-                  </p>
-                </CardContent>
-              </Card>
-            </FadeIn>
-          ))}
-        </div>
+        <FadeIn>
+          <figure className="mx-auto max-w-[38rem]">
+            <div className="rounded-card border border-border bg-card p-3 shadow-[0_24px_60px_-36px_rgb(22_40_31/0.45)] sm:p-4">
+              <Image
+                src="/images/review-main.png"
+                alt={t('reviewText')}
+                width={601}
+                height={137}
+                sizes="(min-width: 640px) 36rem, 100vw"
+                className="h-auto w-full rounded-md"
+              />
+            </div>
+            {locale !== 'ru' && (
+              <blockquote className="mt-5 border-l-2 border-accent pl-4 text-base leading-relaxed text-muted-foreground">
+                {t('reviewText')}
+              </blockquote>
+            )}
+            <figcaption className="mt-6 text-balance text-center font-display text-xl italic text-foreground sm:text-2xl">
+              {t('reviewCaption')}
+            </figcaption>
+          </figure>
+        </FadeIn>
       </Section>
 
       {/* FAQ preview */}
