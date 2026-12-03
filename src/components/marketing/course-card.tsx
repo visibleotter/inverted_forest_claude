@@ -3,12 +3,13 @@ import Image from 'next/image';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { siteConfig } from '@/lib/config';
 import { getData } from '@/lib/data';
 import type { Course, Locale, Teacher } from '@/lib/types';
 import { seatsRemaining } from '@/lib/types';
-import { formatDate, formatPrice, lt } from '@/lib/utils';
+import { cn, formatDate, formatPrice, lt } from '@/lib/utils';
 
 export async function CourseCard({ course }: { course: Course }) {
   const locale = (await getLocale()) as Locale;
@@ -31,7 +32,7 @@ export async function CourseCard({ course }: { course: Course }) {
     <Card className="group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-lg">
       <Link
         href={`/courses/${course.slug}`}
-        className="flex h-full flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
       >
         {course.imageUrl && (
           <div className="relative aspect-[16/9] overflow-hidden">
@@ -102,16 +103,25 @@ export async function CourseCard({ course }: { course: Course }) {
               </span>
             </div>
           </dl>
-
-          <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
-            {t('viewCourse')}
-            <ArrowRight
-              className="h-4 w-4 transition-transform group-hover:translate-x-1"
-              aria-hidden
-            />
-          </span>
         </div>
       </Link>
+
+      {/* Outside the card's link: two links cannot nest. */}
+      <div className="flex flex-wrap gap-3 px-6 pb-6">
+        <Link
+          href={`/courses/${course.slug}/enroll`}
+          className={cn(buttonVariants({ variant: 'accent', size: 'sm' }))}
+        >
+          {t('enroll')}
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </Link>
+        <Link
+          href={`/courses/${course.slug}`}
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+        >
+          {t('viewCourse')}
+        </Link>
+      </div>
     </Card>
   );
 }

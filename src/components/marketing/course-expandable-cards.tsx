@@ -119,13 +119,21 @@ export async function CourseExpandableCards({
                   </div>
                 </dl>
 
-                <Link
-                  href={`/courses/${course.slug}`}
-                  className={cn(buttonVariants({ variant: 'accent' }))}
-                >
-                  {tCourses('viewCourse')}
-                  <ArrowRight className="h-4 w-4" aria-hidden />
-                </Link>
+                <div className="flex flex-wrap gap-3">
+                  <Link
+                    href={`/courses/${course.slug}/enroll`}
+                    className={cn(buttonVariants({ variant: 'accent' }))}
+                  >
+                    {tCourses('enroll')}
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                  <Link
+                    href={`/courses/${course.slug}`}
+                    className={cn(buttonVariants({ variant: 'outline' }))}
+                  >
+                    {tCourses('viewCourse')}
+                  </Link>
+                </div>
               </div>
             </ExpandableCard>
           </li>

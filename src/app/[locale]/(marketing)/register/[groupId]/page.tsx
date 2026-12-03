@@ -35,9 +35,10 @@ export default async function RegisterPage({
   // thing and a bookmarked registration link says another.
   if (!course || course.status !== 'published') notFound();
 
-  const [t, tCourses] = await Promise.all([
+  const [t, tCourses, tSchedule] = await Promise.all([
     getTranslations('register'),
-    getTranslations('courses')
+    getTranslations('courses'),
+    getTranslations('schedule')
   ]);
 
   const isOpen = group.status === 'enrolling' && seatsRemaining(group) > 0;
@@ -70,7 +71,7 @@ export default async function RegisterPage({
               <div className="rounded-card border border-border bg-card p-8">
                 <p className="font-medium">{t('groupFull')}</p>
                 <Link
-                  href={`/courses/${course.slug}#schedule`}
+                  href={`/courses/${course.slug}/enroll`}
                   className="mt-3 inline-block text-sm font-medium text-accent hover:underline"
                 >
                   {t('backToCourse')}
@@ -104,7 +105,11 @@ export default async function RegisterPage({
                 <div>
                   <dt className="text-muted-foreground">{t('start')}</dt>
                   <dd className="mt-0.5 font-medium">
-                    {formatDate(group.startDate, l)}
+                    {/* An unconfirmed date is a placeholder, often already
+                        past; the schedule says "when the group fills" too. */}
+                    {group.startDateConfirmed
+                      ? formatDate(group.startDate, l)
+                      : tSchedule('startsWhenFull')}
                   </dd>
                 </div>
                 <div>

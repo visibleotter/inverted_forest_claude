@@ -170,12 +170,12 @@ export default async function CoursePage({ params: { locale, slug } }: Props) {
               {lt(course.shortDescription, l)}
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-4">
-              <a
-                href="#schedule"
+              <Link
+                href={`/courses/${course.slug}/enroll`}
                 className={buttonVariants({ variant: 'accent', size: 'lg' })}
               >
                 {t('registerCta')}
-              </a>
+              </Link>
               <p className="text-paper/80">
                 <span className="font-display text-2xl font-semibold text-paper">
                   {formatPrice(course.monthlyPrice, course.currency, l)}
@@ -394,12 +394,14 @@ export default async function CoursePage({ params: { locale, slug } }: Props) {
                   {capacity && <li>{t('groupSizeShort', { capacity })}</li>}
                   <li>{t('onceAWeek')}</li>
                 </ul>
-                <a
-                  href="#schedule"
+                {/* Straight to the enrolment page — group, form, payment —
+                    rather than a jump down this page to the schedule. */}
+                <Link
+                  href={`/courses/${course.slug}/enroll`}
                   className={buttonVariants({ variant: 'accent', className: 'w-full' })}
                 >
                   {t('chooseGroup')}
-                </a>
+                </Link>
                 {course.audio.length > 0 && (
                   <a
                     href="#listen"
