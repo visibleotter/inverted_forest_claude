@@ -448,6 +448,23 @@
       "allpayRejected": "Allpay не принял ключи:",
       "docsNote": "Полное описание переменных — в файле .env.example и docs/ARCHITECTURE.md."
     },
+    "telegramConnect": {
+      "title": "Связь бота с сайтом",
+      "what": "Нужна, чтобы сайт узнавал от Telegram, что ученик вступил в канал, а бот присылал ID канала, когда вы делаете его администратором.",
+      "connected": "Подключено: Telegram присылает события на сайт.",
+      "notConnected": "Не подключено: сайт не получает событий от бота.",
+      "elsewhere": "Бот отправляет события на другой адрес: {url}",
+      "pending": "В очереди у Telegram: {count}",
+      "lastError": "Последняя ошибка доставки: {error}",
+      "connect": "Подключить бота",
+      "reconnect": "Переподключить",
+      "done": "Готово: бот подключён к сайту.",
+      "telegram_not_production": "Подключать можно только с основного сайта, не с превью.",
+      "telegram_no_token": "В Vercel не задан TELEGRAM_BOT_TOKEN.",
+      "telegram_no_secret": "В Vercel не задан TELEGRAM_WEBHOOK_SECRET. Добавьте его (любая длинная строка из латинских букв, цифр, _ и -), сделайте Redeploy и нажмите снова.",
+      "telegram_bad_secret": "TELEGRAM_WEBHOOK_SECRET может содержать только латинские буквы, цифры, _ и -.",
+      "demo_mode": "Демо-режим: база не подключена."
+    },
     "actions": {
       "title": "Действия",
       "grant": "Выдать доступ",

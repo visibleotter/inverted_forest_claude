@@ -168,6 +168,19 @@ export function setWebhook(url: string, secretToken: string): Promise<unknown> {
   });
 }
 
+export interface WebhookInfo {
+  url: string;
+  pending_update_count: number;
+  last_error_date?: number;
+  last_error_message?: string;
+  allowed_updates?: string[];
+}
+
+/** Where Telegram currently delivers the bot's updates, and how it went. */
+export function getWebhookInfo(): Promise<WebhookInfo> {
+  return call<WebhookInfo>('getWebhookInfo', {});
+}
+
 /**
  * Post an operational failure where a human will actually see it.
  * Automation logs are only read after someone already suspects a problem.

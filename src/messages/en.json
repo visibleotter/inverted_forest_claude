@@ -448,6 +448,23 @@
       "allpayRejected": "Allpay rejected the keys:",
       "docsNote": "The full list of variables is documented in .env.example and docs/ARCHITECTURE.md."
     },
+    "telegramConnect": {
+      "title": "Bot connection to the site",
+      "what": "Lets the site hear from Telegram when a student joins a channel, and lets the bot report a channel's ID when you make it an admin there.",
+      "connected": "Connected: Telegram delivers events to the site.",
+      "notConnected": "Not connected: the site receives no events from the bot.",
+      "elsewhere": "The bot delivers events elsewhere: {url}",
+      "pending": "Waiting at Telegram: {count}",
+      "lastError": "Last delivery error: {error}",
+      "connect": "Connect the bot",
+      "reconnect": "Reconnect",
+      "done": "Done: the bot is connected to the site.",
+      "telegram_not_production": "Connect from the live site only, not a preview.",
+      "telegram_no_token": "TELEGRAM_BOT_TOKEN is not set in Vercel.",
+      "telegram_no_secret": "TELEGRAM_WEBHOOK_SECRET is not set in Vercel. Add it (any long string of Latin letters, digits, _ and -), redeploy, and press again.",
+      "telegram_bad_secret": "TELEGRAM_WEBHOOK_SECRET may only contain Latin letters, digits, _ and -.",
+      "demo_mode": "Demo mode: no database."
+    },
     "actions": {
       "title": "Actions",
       "grant": "Grant access",

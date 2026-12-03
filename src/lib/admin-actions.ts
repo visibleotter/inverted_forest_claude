@@ -18,7 +18,14 @@ import { emit } from './events';
 import { getCheckoutProvider } from './payments';
 import { getNumericSettings } from './settings';
 import { createSupabaseAdminClient } from './supabase/server';
-import { revokeChatInviteLink, TelegramError } from './telegram/client';
+import {
+  getWebhookInfo,
+  isTelegramConfigured,
+  revokeChatInviteLink,
+  setWebhook,
+  TelegramError
+} from './telegram/client';
+import { siteConfig } from './config';
 import { normalizeTelegramContact } from './telegram-contact';
 
 /**
@@ -66,6 +73,42 @@ function telegramFailure(error: unknown): ActionResult {
     };
   }
   throw error;
+}
+
+/**
+ * Point the bot's updates at this site.
+ *
+ * Without it the site can talk to Telegram but never hears back: joins go
+ * unrecorded and the bot cannot report a channel's id when it is made an
+ * admin there. Production only — a preview registering itself would steal
+ * the bot's updates from the live site.
+ */
+export async function adminConnectTelegram(): Promise<ActionResult> {
+  const blocked = await guard();
+  if (blocked) return blocked;
+
+  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production') {
+    return { ok: false, error: 'telegram_not_production' };
+  }
+  if (!isTelegramConfigured()) return { ok: false, error: 'telegram_no_token' };
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
+  if (!secret) return { ok: false, error: 'telegram_no_secret' };
+  // Telegram's own rule for secret_token.
+  if (!/^[A-Za-z0-9_-]{1,256}$/.test(secret)) {
+    return { ok: false, error: 'telegram_bad_secret' };
+  }
+
+  try {
+    await setWebhook(`${siteConfig.url}/api/telegram/webhook`, secret);
+    const info = await getWebhookInfo();
+    refresh();
+    return { ok: true, message: info.url };
+  } catch (error) {
+    if (error instanceof TelegramError) {
+      return { ok: false, error: `Telegram: ${error.description}` };
+    }
+    throw error;
+  }
 }
 
 /** Mint access by hand — a payment taken outside Allpay, or a retry. */
