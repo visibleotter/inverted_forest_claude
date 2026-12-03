@@ -225,9 +225,13 @@ async function enforceGrace(): Promise<number> {
 async function completeFinished(): Promise<number> {
   const db = createSupabaseAdminClient();
 
+  // Only groups whose dates are real. A group that starts "when it fills"
+  // carries placeholder dates; its placeholder end passing would have
+  // closed every enrollment and revoked access before the first class.
   const { data: finishedGroups } = await db
     .from('study_groups')
     .select('id')
+    .eq('start_date_confirmed', true)
     .not('end_date', 'is', null)
     .lt('end_date', today());
 
