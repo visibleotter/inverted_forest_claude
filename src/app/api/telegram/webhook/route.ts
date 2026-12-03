@@ -3,7 +3,7 @@ import { grantAccessByEmail, recordJoin } from '@/lib/access';
 import { isDemoMode } from '@/lib/data';
 import { maskEmail, secretsMatch } from '@/lib/security';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
-import { sendMessage } from '@/lib/telegram/client';
+import { alertAdmins, sendMessage } from '@/lib/telegram/client';
 
 /**
  * Telegram bot webhook.
@@ -49,6 +49,11 @@ interface Update {
     new_chat_member: { status: string; user: TelegramUser };
     invite_link?: { invite_link: string };
   };
+  /** The bot's own membership changed: added to a channel, promoted, removed. */
+  my_chat_member?: {
+    chat: { id: number; title?: string; type: string };
+    new_chat_member: { status: string; can_invite_users?: boolean };
+  };
 }
 
 function adminUserIds(): Set<string> {
@@ -83,6 +88,7 @@ export async function POST(request: NextRequest) {
 
   try {
     if (update.chat_member) await handleChatMember(update.chat_member);
+    else if (update.my_chat_member) await handleBotMembership(update.my_chat_member);
     else if (update.message) await handleMessage(update.message);
   } catch (error) {
     console.error('[telegram] update handling failed', error);
@@ -92,6 +98,50 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({ ok: true });
+}
+
+/**
+ * The bot was added to a channel, promoted, or removed.
+ *
+ * Telegram never shows a channel's numeric id in its apps, and that id is
+ * what a study group needs. So the moment the owner makes the bot an admin,
+ * the bot reports the id back — with the channel's title, which groups
+ * already point at it, and whether it may create invite links at all.
+ */
+async function handleBotMembership(
+  event: NonNullable<Update['my_chat_member']>
+) {
+  const { chat, new_chat_member: me } = event;
+  if (chat.type === 'private') return;
+
+  const id = String(chat.id);
+  const title = chat.title ? `«${chat.title}»` : 'канал';
+
+  if (me.status === 'left' || me.status === 'kicked') {
+    await alertAdmins(`⚠️ Бота убрали из ${title} (ID ${id}). Приглашения в него больше не создаются.`);
+    return;
+  }
+
+  const db = createSupabaseAdminClient();
+  const { data: groups } = await db
+    .from('study_groups')
+    .select('id')
+    .eq('telegram_channel_id', id);
+  const linked = (groups ?? []).map((g) => g.id as string);
+
+  const lines = [
+    me.status === 'administrator'
+      ? `✅ Бот теперь администратор в ${title}.`
+      : `ℹ️ Бота добавили в ${title}, но не администратором.`,
+    `ID канала: ${id}`,
+    linked.length
+      ? `Этот ID уже указан у групп: ${linked.join(', ')}.`
+      : 'Ни у одной группы этот ID пока не указан. Вставьте его в поле «Telegram channel ID» нужной группы: Админка → Группы.'
+  ];
+  if (me.status !== 'administrator' || me.can_invite_users === false) {
+    lines.push('Чтобы бот мог приглашать учеников, сделайте его администратором с правом «Пригласительные ссылки».');
+  }
+  await alertAdmins(lines.join('\n'));
 }
 
 async function handleChatMember(event: NonNullable<Update['chat_member']>) {
