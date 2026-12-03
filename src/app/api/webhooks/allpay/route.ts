@@ -195,6 +195,7 @@ export async function POST(request: NextRequest) {
   }
 
   const paidThrough = await computePaidThrough(
+    enrollment.id as string,
     enrollment.group_id as string,
     enrollment.course_id as string,
     enrollment.plan as string,
@@ -343,7 +344,19 @@ async function resolvePeriodIndex(
  * charge that arrives early or late does not shift the student's coverage
  * relative to the rest of their group.
  */
+/**
+ * How far this enrollment is paid.
+ *
+ * Counted from the later of the group's start and the first payment. A
+ * group that starts "when it fills" carries a placeholder start date, often
+ * already past; counting from it put the first test payment's coverage at
+ * 1 December when it was made on the 3rd, and the daily subscription check
+ * would have declared a student who had just paid overdue. Allpay charges
+ * month by month from the first payment, so that is the honest anchor when
+ * it is the later of the two — late joiners included.
+ */
 async function computePaidThrough(
+  enrollmentId: string,
   groupId: string,
   courseId: string,
   plan: string,
@@ -351,16 +364,34 @@ async function computePaidThrough(
 ): Promise<string> {
   const db = createSupabaseAdminClient();
 
-  const { data: group } = await db
-    .from('study_groups')
-    .select('start_date, end_date')
-    .eq('id', groupId)
-    .maybeSingle();
+  const [{ data: group }, { data: first }] = await Promise.all([
+    db
+      .from('study_groups')
+      .select('start_date, end_date, start_date_confirmed')
+      .eq('id', groupId)
+      .maybeSingle(),
+    db
+      .from('payments')
+      .select('created_at')
+      .eq('enrollment_id', enrollmentId)
+      .eq('status', 'succeeded')
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle()
+  ]);
 
-  const start = (group?.start_date as string) ?? new Date().toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10);
+  const firstPaid = (first?.created_at as string | undefined)?.slice(0, 10) ?? today;
+  const confirmed = group?.start_date_confirmed !== false;
+  const groupStart = confirmed ? ((group?.start_date as string | undefined) ?? firstPaid) : firstPaid;
+  // ISO dates compare correctly as strings.
+  const start = groupStart > firstPaid ? groupStart : firstPaid;
 
   if (plan === 'full') {
-    if (group?.end_date) return group.end_date as string;
+    // A placeholder end date is as unreliable as the start it follows.
+    if (confirmed && group?.end_date && (group.end_date as string) > today) {
+      return group.end_date as string;
+    }
     const { data: course } = await db
       .from('courses')
       .select('duration_months')
