@@ -3,6 +3,7 @@ import { grantAccess, revokeAccess } from '@/lib/access';
 import { isDemoMode } from '@/lib/data';
 import { sendPastDueEmail } from '@/lib/email/notify';
 import { emit, redeliverPending } from '@/lib/events';
+import { notifyPastDue, sendAccessEndingNotices } from '@/lib/notify/student';
 import { getCheckoutProvider } from '@/lib/payments';
 import { secretsMatch } from '@/lib/security';
 import { getNumericSettings } from '@/lib/settings';
@@ -64,6 +65,7 @@ export async function GET(request: NextRequest) {
     ['missedCharges', () => pollSubscriptions(settings.grace_period_days)],
     ['graceElapsed', () => enforceGrace()],
     ['completed', () => completeFinished()],
+    ['accessEndingNotices', () => sendAccessEndingNotices()],
     ['retriedGrants', () => retryFailedGrants()],
     ['redelivered', () => redeliverPending()]
   ] as const) {
@@ -190,6 +192,9 @@ async function pollSubscriptions(graceDays: number): Promise<number> {
     // to re-enter card details on an Allpay subscription, so the email
     // points at us rather than pretending there is a button to press.
     await sendPastDueEmail(enrollment.id as string, graceDays, null);
+    await notifyPastDue(enrollment.id as string, graceUntil, state).catch((error) =>
+      console.warn(`[cron] past-due message failed for ${enrollment.id}`, error)
+    );
     flagged += 1;
   }
 

@@ -284,6 +284,17 @@ async function handleStart(chatId: string, payload: string | undefined) {
   }
 
   const id = enrollment.id as string;
+
+  // Where the bot may write to this student from now on: reminders and
+  // payment notices. Best effort — the invite matters more than this.
+  await db
+    .from('enrollments')
+    .update({ telegram_chat_id: Number(chatId) })
+    .eq('id', id)
+    .then(({ error }) => {
+      if (error) console.warn(`[telegram] could not store chat for ${id}`, error.message);
+    });
+
   if (enrollment.status !== 'active' && enrollment.status !== 'completed') {
     await log('telegram.start', `enrollment ${id} · not paid (${enrollment.status})`);
     await reply(
@@ -305,7 +316,10 @@ async function handleStart(chatId: string, payload: string | undefined) {
       });
       await reply(
         `Оплата получена ✅\n\nВаша личная ссылка в закрытый канал группы:\n${result.inviteLink}\n\n` +
-          `Она одноразовая и действует до ${until}. Не пересылайте её: войти по ней сможет только один человек.`
+          `Она одноразовая и действует до ${until}. Не пересылайте её: войти по ней сможет только один человек.
+
+` +
+          'Здесь же я буду напоминать о занятиях за час до начала.'
       );
     } else if (result.status === 'already_joined') {
       await reply(`Вы уже в канале группы — найдите его в списке чатов Telegram. ${contact}`);

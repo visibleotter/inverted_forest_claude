@@ -27,6 +27,7 @@ import {
 } from './telegram/client';
 import { siteConfig } from './config';
 import { normalizeTelegramContact } from './telegram-contact';
+import { notifyStartConfirmed } from './notify/student';
 
 /**
  * Admin operations.
@@ -606,11 +607,29 @@ export async function adminSaveGroup(
   // `seats_taken` is deliberately absent: it is derived from paid
   // enrollments by the payment webhook, and letting it be typed in by hand
   // would let the seat count and the ledger disagree.
+  const { data: before } = await db
+    .from('study_groups')
+    .select('start_date, start_date_confirmed')
+    .eq('id', group.id)
+    .maybeSingle();
+
   const { error } = await db
     .from('study_groups')
     .upsert(row, { onConflict: 'id' });
 
   if (error) return { status: 'error', message: error.message };
+
+  // The date just became real — or a real date moved. Tell the students
+  // who already paid; each is told once per start date.
+  if (
+    group.startDateConfirmed &&
+    before &&
+    (!before.start_date_confirmed || before.start_date !== group.startDate)
+  ) {
+    await notifyStartConfirmed(group.id).catch((failure) =>
+      console.warn(`[admin] start-date messages for ${group.id} failed`, failure)
+    );
+  }
 
   refresh();
   return { status: 'saved', id: group.id };
