@@ -87,13 +87,31 @@ export function EnrollmentStatus({ enrollmentId, botHref, contactHref }: Props) 
         href={botHref}
         target="_blank"
         rel="noopener noreferrer"
-        className={buttonVariants({ variant: primary ? 'accent' : 'outline' })}
+        className={buttonVariants({ variant: primary ? 'accent' : 'outline', size: primary ? 'lg' : 'md' })}
       >
         <Bot className="mr-2 h-4 w-4" aria-hidden />
         {t('viaBot')}
       </a>
     ) : null;
 
+  // Paid. With the bot available it is the one way in: the student presses
+  // "Start", the bot sends the invite and from then on can send reminders.
+  // The bot mints the invite itself if the payment webhook has not yet, so
+  // "paid, invite still on its way" is the same screen.
+  if (botHref && (state === 'ready' || state === 'paid_no_invite')) {
+    return (
+      <div className="rounded-card border border-border bg-card p-8">
+        <Check className="h-7 w-7 text-accent" aria-hidden />
+        <h1 className="mt-4 text-2xl font-semibold">{t('readyTitle')}</h1>
+        <p className="mt-3 leading-relaxed text-muted-foreground">
+          {t('readyTextBot')}
+        </p>
+        <div className="mt-6">{viaBot(true)}</div>
+      </div>
+    );
+  }
+
+  // No bot configured: the invite itself, as before.
   if (state === 'ready' && inviteLink) {
     return (
       <div className="rounded-card border border-border bg-card p-8">
@@ -111,14 +129,6 @@ export function EnrollmentStatus({ enrollmentId, botHref, contactHref }: Props) 
           <Send className="mr-2 h-4 w-4" aria-hidden />
           {t('join')}
         </a>
-        {botHref && (
-          <div className="mt-6 border-t border-border pt-5">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {t('viaBotHint')}
-            </p>
-            <div className="mt-3">{viaBot(false)}</div>
-          </div>
-        )}
       </div>
     );
   }
@@ -131,13 +141,7 @@ export function EnrollmentStatus({ enrollmentId, botHref, contactHref }: Props) 
         <p className="mt-3 leading-relaxed text-muted-foreground">
           {t('manualText')}
         </p>
-        {botHref && (
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            {t('viaBotHint')}
-          </p>
-        )}
         <div className="mt-6 flex flex-wrap gap-3">
-          {viaBot(true)}
           <a href={contactHref} className={buttonVariants({ variant: 'outline' })}>
             {t('contact')}
           </a>
