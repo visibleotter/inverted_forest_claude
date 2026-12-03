@@ -64,9 +64,16 @@ export async function submitRegistration(
   // rather than revealing that the trap exists. Its name means nothing to
   // autofill on purpose: it was once `website`, which password managers
   // filled for real people and turned them away without a word.
-  if (String(formData.get(HONEYPOT_FIELD) ?? '') !== '') {
-    console.warn('[registration] rejected: honeypot filled');
-    return { status: 'error', code: 'validation' };
+  // The trap is a signal, not a gate. It was a gate twice, and both times
+  // it turned away a real person paying on the site: autofill reaches
+  // hidden fields whatever they are called. A person lost at checkout costs
+  // more than a bot getting as far as the payment page — which it cannot
+  // pass, and the rate limit below still applies. So the enrolment goes
+  // through and the admins are told, to look at it if it looks odd.
+  const trap = String(formData.get(HONEYPOT_FIELD) ?? '');
+  const trapFilled = trap !== '';
+  if (trapFilled) {
+    console.warn(`[registration] honeypot filled (${trap.length} chars), letting it through`);
   }
 
   const ip = clientIpFrom(headers());
@@ -180,6 +187,12 @@ export async function submitRegistration(
       '',
       `${siteConfig.url}/ru/admin/groups/${group.id}`
     );
+    if (trapFilled) {
+      lines.push(
+        '',
+        '🤖 Скрытое поле-ловушка заполнено: возможно, бот, а возможно, автозаполнение браузера. Запись пропущена — проверьте, если выглядит странно.'
+      );
+    }
     // Capped at 4s: a slow Telegram must not hold up the visitor's way to
     // the payment page.
     await Promise.race([

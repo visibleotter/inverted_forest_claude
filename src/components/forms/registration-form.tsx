@@ -71,6 +71,7 @@ export function RegistrationForm({
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting }
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
@@ -415,11 +416,12 @@ export function RegistrationForm({
         </p>
       )}
 
+      {/* Pay stays off until the terms are accepted. */}
       <Button
         type="submit"
         variant="accent"
         size="lg"
-        disabled={isSubmitting}
+        disabled={isSubmitting || !watch('agreement')}
         className="mt-8 w-full sm:w-auto"
       >
         {isSubmitting ? t('submitting') : t('submit')}
