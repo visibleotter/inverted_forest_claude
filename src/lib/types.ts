@@ -335,6 +335,8 @@ export interface EnrollmentAdminRow {
   paidThrough: string | null;
   graceUntil: string | null;
   telegramAccessStatus: TelegramAccessStatus;
+  /** The student pressed "Start" on the bot, so it can write to them. */
+  botStarted: boolean;
   orderId: string | null;
   createdAt: string;
 }

@@ -619,7 +619,7 @@ export class SupabaseProvider implements DataProvider {
     const { data, error } = await this.db
       .from('enrollments')
       .select(
-        'id, status, plan, group_id, course_id, participant_name, paid_through, grace_until, telegram_access_status, order_id, created_at, students(*), courses(course_translations(locale, title))'
+        'id, status, plan, group_id, course_id, participant_name, paid_through, grace_until, telegram_access_status, telegram_chat_id, order_id, created_at, students(*), courses(course_translations(locale, title))'
       )
       .order('created_at', { ascending: false })
       .limit(500);
@@ -647,6 +647,7 @@ export class SupabaseProvider implements DataProvider {
       paidThrough: row.paid_through,
       graceUntil: row.grace_until,
       telegramAccessStatus: row.telegram_access_status,
+      botStarted: Boolean(row.telegram_chat_id),
       orderId: row.order_id,
       createdAt: row.created_at
     }));

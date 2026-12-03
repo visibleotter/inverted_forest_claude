@@ -373,7 +373,8 @@
       "telegram": "Telegram",
       "settings": "Settings",
       "backToSite": "← Back to site",
-      "content": "Site copy"
+      "content": "Site copy",
+      "guide": "How it all works"
     },
     "dashboard": {
       "activeStudents": "Active students",
@@ -482,12 +483,17 @@
       "confirmRefund": "Refund this payment? Allpay will process it and access will be revoked.",
       "moveGroup": "Move",
       "movePrompt": "Move to which group?",
-      "manualPayment": "Record payment (Bit)",
+      "manualPayment": "Record payment by hand",
       "manualAmount": "Amount",
       "manualReference": "Transfer reference or note",
       "confirm": "Confirm",
       "editContacts": "Contacts",
-      "savedToast": "Saved"
+      "savedToast": "Saved",
+      "copyBotLink": "Copy the student link",
+      "botLinkCopied": "Copied",
+      "botLinkPrompt": "Student link — copy it and send it to them:",
+      "botStarted": "Bot: student pressed “Start”",
+      "botNotStarted": "Bot: has not pressed “Start” yet"
     },
     "enrollments": {
       "title": "Enrollments",
@@ -498,8 +504,14 @@
       "paidThrough": "Paid through",
       "access": "Telegram",
       "orphansTitle": "Payments with no enrollment",
-      "orphansIntro": "The money arrived but could not be attached to anyone — usually a shared link or a stale one. Match it by hand.",
-      "orphansEmpty": "No unmatched payments."
+      "orphansIntro": "Allpay reported a payment, but the site could not tell which enrollment it belongs to. Usually a payment by a link made by hand in Allpay, or by an old link. Pick the enrollment and press “Attach”: the payment is recorded, the enrollment becomes paid and an invite is created. Test payments and ones already recorded: “Hide”.",
+      "orphansEmpty": "No unmatched payments.",
+      "orphanPick": "Choose an enrollment…",
+      "orphanAttach": "Attach",
+      "orphanDismiss": "Hide",
+      "orphanConfirmAttach": "Attach this payment to the chosen enrollment? It becomes paid and the student gets a channel invite.",
+      "orphanConfirmDismiss": "Hide this payment? It stays in the database but leaves the list.",
+      "orphanDone": "Done"
     },
     "groupForm": {
       "new": "New group",

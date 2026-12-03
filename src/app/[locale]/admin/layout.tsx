@@ -4,6 +4,7 @@ import {
   FileText,
   GraduationCap,
   LayoutDashboard,
+  LifeBuoy,
   Send,
   Settings,
   UsersRound,
@@ -23,7 +24,8 @@ const navItems = [
   { href: '/admin/students', key: 'students', icon: Users },
   { href: '/admin/payments', key: 'payments', icon: CreditCard },
   { href: '/admin/telegram', key: 'telegram', icon: Send },
-  { href: '/admin/settings', key: 'settings', icon: Settings }
+  { href: '/admin/settings', key: 'settings', icon: Settings },
+  { href: '/admin/guide', key: 'guide', icon: LifeBuoy }
 ] as const;
 
 export const metadata = { robots: { index: false } };

@@ -2,8 +2,11 @@ import { getLocale, getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { AdminTable } from '@/components/admin/admin-table';
 import { EnrollmentActions } from '@/components/admin/enrollment-actions';
+import { OrphanResolve } from '@/components/admin/orphan-resolve';
 import { StatusBadge } from '@/components/admin/status-badge';
+import { StudentBotLink } from '@/components/admin/student-bot-link';
 import { getData } from '@/lib/data';
+import { getBotUsername } from '@/lib/telegram/client';
 import type { Locale } from '@/lib/types';
 import { lt, weekdayName } from '@/lib/utils';
 
@@ -25,12 +28,25 @@ export default async function AdminEnrollmentsPage({
   const l = (await getLocale()) as Locale;
   const t = await getTranslations('admin');
   const data = getData();
-  const [enrollments, orphans, groups, courses] = await Promise.all([
+  const [enrollments, orphans, groups, courses, bot] = await Promise.all([
     data.getEnrollments(),
     data.getOrphanPayments(),
     data.getAllGroups(),
-    data.getCourses()
+    data.getCourses(),
+    getBotUsername()
   ]);
+
+  const botLink = (enrollmentId: string) =>
+    bot ? `https://t.me/${bot}?start=${enrollmentId}` : null;
+
+  // Where an unmatched payment can go: any enrollment not already closed.
+  const attachable = enrollments
+    .filter((row) => row.status !== 'cancelled' && row.status !== 'refunded')
+    .map((row) => ({
+      id: row.id,
+      email: row.email.toLowerCase(),
+      label: `${row.studentName} · ${row.email} · ${row.groupId} · ${t(`status.${row.status}` as 'status.active')}`
+    }));
 
   // A move is only ever to another slot of the same course: a different
   // course is a different price and a different subscription, which is a
@@ -101,7 +117,17 @@ export default async function AdminEnrollmentsPage({
               ? t('enrollments.planMonthly')
               : t('enrollments.planFull'),
             dateFormat(row.paidThrough),
-            <StatusBadge key="a" status={row.telegramAccessStatus} />,
+            <div key="a">
+              <StatusBadge status={row.telegramAccessStatus} />
+              <StudentBotLink
+                href={
+                  ['active', 'past_due', 'completed'].includes(row.status)
+                    ? botLink(row.id)
+                    : null
+                }
+                started={row.botStarted}
+              />
+            </div>,
             <EnrollmentActions
               key="act"
               enrollmentId={row.id}
@@ -139,7 +165,8 @@ export default async function AdminEnrollmentsPage({
               t('table.date'),
               'order_id',
               t('table.amount'),
-              t('table.email')
+              t('table.email'),
+              t('actions.title')
             ]}
             rows={orphans.map((row) => [
               dateFormat(row.createdAt),
@@ -149,7 +176,17 @@ export default async function AdminEnrollmentsPage({
               row.amount === null
                 ? '—'
                 : `${row.amount} ${row.currency ?? ''}`.trim(),
-              row.clientEmail ?? '—'
+              row.clientEmail ?? '—',
+              <OrphanResolve
+                key="r"
+                orphanId={row.id}
+                options={attachable.map(({ id, label }) => ({ id, label }))}
+                suggested={
+                  attachable.find(
+                    (option) => option.email === row.clientEmail?.toLowerCase()
+                  )?.id ?? null
+                }
+              />
             ])}
           />
         )}
