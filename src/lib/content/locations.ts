@@ -466,7 +466,7 @@ export const contentPlaces: ContentPlace[] = [
     area: 'service',
     sections: [
       { id: 'waiting', title: s('Пока платёж проверяется', 'While the payment is checked'), keys: ['title', 'waiting'] },
-      { id: 'ready', title: s('Доступ выдан', 'Access granted'), keys: ['readyTitle', 'readyText', 'join'] },
+      { id: 'ready', title: s('Доступ выдан', 'Access granted'), keys: ['readyTitle', 'readyText', 'join', 'viaBot', 'viaBotHint', 'viaBotPending'] },
       { id: 'pending', title: s('Платёж пока не подтверждён', 'Payment not confirmed yet'), keys: ['pendingTitle', 'pendingText'] },
       {
         id: 'manual',

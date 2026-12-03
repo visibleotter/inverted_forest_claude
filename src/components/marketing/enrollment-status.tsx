@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Loader2, Send, TriangleAlert } from 'lucide-react';
+import { Bot, Check, Loader2, Send, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
@@ -10,6 +10,8 @@ type State = 'checking' | 'pending' | 'ready' | 'paid_no_invite' | 'demo';
 
 interface Props {
   enrollmentId: string;
+  /** `t.me/<bot>?start=<id>` — the bot sends the invite privately. */
+  botHref: string | null;
   contactHref: string;
 }
 
@@ -21,7 +23,7 @@ interface Props {
  * So this polls, and backs off: quick at first, then slower, then it stops
  * and says something true rather than spinning forever.
  */
-export function EnrollmentStatus({ enrollmentId, contactHref }: Props) {
+export function EnrollmentStatus({ enrollmentId, botHref, contactHref }: Props) {
   const t = useTranslations('enrollSuccess');
   const [state, setState] = useState<State>('checking');
   const [inviteLink, setInviteLink] = useState<string | null>(null);
@@ -61,14 +63,16 @@ export function EnrollmentStatus({ enrollmentId, contactHref }: Props) {
         // A dropped request is not an answer; keep trying.
       }
 
-      // ~2s for the first half-minute, then every 5s, giving up at ~2 min.
+      // ~2s for the first half-minute, then every 5s. At ~2 min say so
+      // honestly, but keep checking every 15s for another ten: Allpay's
+      // webhook has landed more than a minute after the payer came back.
       if (attempt > 30) {
         setState((current) =>
           current === 'checking' ? 'pending' : current
         );
-        return;
       }
-      setTimeout(poll, attempt <= 15 ? 2000 : 5000);
+      if (attempt > 70) return;
+      setTimeout(poll, attempt <= 15 ? 2000 : attempt <= 30 ? 5000 : 15000);
     }
 
     poll();
@@ -76,6 +80,19 @@ export function EnrollmentStatus({ enrollmentId, contactHref }: Props) {
       cancelled = true;
     };
   }, [enrollmentId]);
+
+  const viaBot = (primary: boolean) =>
+    botHref ? (
+      <a
+        href={botHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={buttonVariants({ variant: primary ? 'accent' : 'outline' })}
+      >
+        <Bot className="mr-2 h-4 w-4" aria-hidden />
+        {t('viaBot')}
+      </a>
+    ) : null;
 
   if (state === 'ready' && inviteLink) {
     return (
@@ -94,6 +111,14 @@ export function EnrollmentStatus({ enrollmentId, contactHref }: Props) {
           <Send className="mr-2 h-4 w-4" aria-hidden />
           {t('join')}
         </a>
+        {botHref && (
+          <div className="mt-6 border-t border-border pt-5">
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {t('viaBotHint')}
+            </p>
+            <div className="mt-3">{viaBot(false)}</div>
+          </div>
+        )}
       </div>
     );
   }
@@ -106,12 +131,17 @@ export function EnrollmentStatus({ enrollmentId, contactHref }: Props) {
         <p className="mt-3 leading-relaxed text-muted-foreground">
           {t('manualText')}
         </p>
-        <a
-          href={contactHref}
-          className={cn(buttonVariants({ variant: 'outline' }), 'mt-6')}
-        >
-          {t('contact')}
-        </a>
+        {botHref && (
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            {t('viaBotHint')}
+          </p>
+        )}
+        <div className="mt-6 flex flex-wrap gap-3">
+          {viaBot(true)}
+          <a href={contactHref} className={buttonVariants({ variant: 'outline' })}>
+            {t('contact')}
+          </a>
+        </div>
       </div>
     );
   }
@@ -123,12 +153,17 @@ export function EnrollmentStatus({ enrollmentId, contactHref }: Props) {
         <p className="mt-3 leading-relaxed text-muted-foreground">
           {t('pendingText')}
         </p>
-        <a
-          href={contactHref}
-          className={cn(buttonVariants({ variant: 'outline' }), 'mt-6')}
-        >
-          {t('contact')}
-        </a>
+        {state === 'pending' && botHref && (
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            {t('viaBotPending')}
+          </p>
+        )}
+        <div className="mt-6 flex flex-wrap gap-3">
+          {state === 'pending' && viaBot(true)}
+          <a href={contactHref} className={buttonVariants({ variant: 'outline' })}>
+            {t('contact')}
+          </a>
+        </div>
       </div>
     );
   }

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { grantAccessByEmail, recordJoin } from '@/lib/access';
+import { grantAccess, grantAccessByEmail, recordJoin } from '@/lib/access';
+import { siteConfig } from '@/lib/config';
 import { isDemoMode } from '@/lib/data';
 import { maskEmail, secretsMatch } from '@/lib/security';
-import { createSupabaseAdminClient } from '@/lib/supabase/server';
+import { createSupabaseAdminClient, createSupabaseFreshClient } from '@/lib/supabase/server';
 import { alertAdmins, sendMessage } from '@/lib/telegram/client';
 
 /**
@@ -41,7 +42,7 @@ interface Update {
   message?: {
     text?: string;
     from?: TelegramUser;
-    chat?: { id: number };
+    chat?: { id: number; type?: string };
   };
   chat_member?: {
     chat: { id: number };
@@ -171,6 +172,14 @@ async function handleChatMember(event: NonNullable<Update['chat_member']>) {
 
 async function handleMessage(message: NonNullable<Update['message']>) {
   const text = message.text?.trim();
+  if (text?.startsWith('/start')) {
+    // Only in a private chat: an invite posted into a group is an invite
+    // for whoever reads it first.
+    if (message.chat?.type === 'private' && message.chat.id) {
+      await handleStart(String(message.chat.id), text.split(/\s+/)[1]);
+    }
+    return;
+  }
   if (!text?.startsWith('/grant')) return;
 
   const senderId = String(message.from?.id ?? '');
@@ -209,6 +218,83 @@ async function handleMessage(message: NonNullable<Update['message']>) {
         : `Could not grant access: ${result.reason}`;
 
   await sendMessage(chatId, reply).catch(() => undefined);
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * `/start <enrollment id>` — the student pressed "get the link in Telegram"
+ * on the page after payment.
+ *
+ * This is the one route by which the bot can reach a student at all: a bot
+ * may not write first to someone who has never started it, so a Telegram
+ * nickname typed into the form is not enough to deliver anything.
+ *
+ * Access control is the enrollment id, exactly as for that page and its
+ * status endpoint — whoever holds it can already see the invite there. The
+ * link is the same one: `grantAccess` returns the live invite rather than
+ * minting a second, and only mints when there is none or it expired.
+ */
+async function handleStart(chatId: string, payload: string | undefined) {
+  const reply = (text: string) => sendMessage(chatId, text).catch(() => undefined);
+  const contact = `Если что-то не так — напишите нам: ${siteConfig.telegramUrl}`;
+
+  if (!payload) {
+    await reply(
+      'Здравствуйте! Это бот Inverted Forest.\n\n' +
+        'Ссылку в канал своей группы можно получить кнопкой «Получить ссылку в Telegram» на странице, которая открывается после оплаты.'
+    );
+    return;
+  }
+
+  const db = createSupabaseFreshClient();
+  const { data: enrollment } = UUID.test(payload)
+    ? await db.from('enrollments').select('id, status').eq('id', payload).maybeSingle()
+    : { data: null };
+
+  if (!enrollment) {
+    await log('telegram.start_unknown', 'no such enrollment');
+    await reply(`Не нашли такую запись на курс. ${contact}`);
+    return;
+  }
+
+  const id = enrollment.id as string;
+  if (enrollment.status !== 'active' && enrollment.status !== 'completed') {
+    await log('telegram.start', `enrollment ${id} · not paid (${enrollment.status})`);
+    await reply(
+      'Оплата до нас ещё не дошла — обычно это занимает минуту-две. Нажмите кнопку на сайте ещё раз чуть позже.\n\n' +
+        contact
+    );
+    return;
+  }
+
+  try {
+    const result = await grantAccess(id);
+    await log('telegram.start', `enrollment ${id} · ${result.status}`);
+
+    if (result.status === 'invite') {
+      const until = new Date(result.expiresAt).toLocaleDateString('ru-RU', {
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'Asia/Jerusalem'
+      });
+      await reply(
+        `Оплата получена ✅\n\nВаша личная ссылка в закрытый канал группы:\n${result.inviteLink}\n\n` +
+          `Она одноразовая и действует до ${until}. Не пересылайте её: войти по ней сможет только один человек.`
+      );
+    } else if (result.status === 'already_joined') {
+      await reply(`Вы уже в канале группы — найдите его в списке чатов Telegram. ${contact}`);
+    } else {
+      await alertAdmins(
+        `⚠️ Ученик запросил ссылку через бота, но выдать её не вышло (${result.reason}). Запись ${id}.`
+      );
+      await reply(`Не получилось создать ссылку. Мы уже знаем об этом и пришлём её вам. ${contact}`);
+    }
+  } catch (error) {
+    console.error(`[telegram] /start grant failed for ${id}`, error);
+    await alertAdmins(`⚠️ Ученик запросил ссылку через бота, но Telegram отказал. Запись ${id}.`);
+    await reply(`Не получилось создать ссылку. Мы уже знаем об этом и пришлём её вам. ${contact}`);
+  }
 }
 
 async function log(event: string, detail: string) {

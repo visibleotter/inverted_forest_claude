@@ -176,6 +176,26 @@ export interface WebhookInfo {
   allowed_updates?: string[];
 }
 
+let botUsername: Promise<string | null> | null = null;
+
+/**
+ * The bot's @username, for `t.me/<bot>?start=…` links.
+ *
+ * Asked of Telegram once per server instance rather than kept in an env
+ * var, so renaming or replacing the bot cannot leave a stale link behind.
+ * A failure is not remembered: the next caller asks again.
+ */
+export function getBotUsername(): Promise<string | null> {
+  if (!isTelegramConfigured()) return Promise.resolve(null);
+  botUsername ??= call<{ username?: string }>('getMe', {})
+    .then((me) => me.username ?? null)
+    .catch(() => {
+      botUsername = null;
+      return null;
+    });
+  return botUsername;
+}
+
 /** Where Telegram currently delivers the bot's updates, and how it went. */
 export function getWebhookInfo(): Promise<WebhookInfo> {
   return call<WebhookInfo>('getWebhookInfo', {});

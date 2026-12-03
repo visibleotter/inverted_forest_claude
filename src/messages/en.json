@@ -670,7 +670,10 @@
     "pendingText": "If you've just paid, give it a minute. If the payment failed, try again or write to us.",
     "manualTitle": "Something went wrong",
     "manualText": "Your payment arrived but access couldn't be granted automatically. We already know, and we'll send your invite — usually within the day.",
-    "contact": "Contact us"
+    "contact": "Contact us",
+    "viaBot": "Get the link in Telegram",
+    "viaBotHint": "The bot will send this same link to you in a private message — handy if Telegram is on your phone or another account.",
+    "viaBotPending": "If you have already paid, press the button below — the bot will check the payment itself and send you the channel link."
   },
   "adminLogin": {
     "title": "Admin sign-in",
