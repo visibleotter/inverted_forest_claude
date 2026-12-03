@@ -521,6 +521,7 @@ export const contentPlaces: ContentPlace[] = [
       { id: 'courseForm', title: s('Редактор курса', 'Course editor'), keys: ['courseForm.*'] },
       { id: 'teacherForm', title: s('Редактор преподавателя', 'Teacher editor'), keys: ['teacherForm.*'] },
       { id: 'studentForm', title: s('Редактор студента', 'Student editor'), keys: ['studentForm.*'] },
+      { id: 'telegramConnect', title: s('Связь бота с сайтом', 'Bot connection'), keys: ['telegramConnect.*'] },
       { id: 'content', title: s('Эта страница', 'This page'), keys: ['content.*'] },
       { id: 'settings', title: s('Настройки', 'Settings'), keys: ['settings.*'] }
     ]
