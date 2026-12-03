@@ -25,7 +25,10 @@ import type {
   TelegramGroupStatus
 } from '../types';
 import type { DataProvider } from './provider';
-import { createSupabaseAdminClient } from '../supabase/server';
+import {
+  createSupabaseAdminClient,
+  createSupabaseFreshClient
+} from '../supabase/server';
 
 /* Row shapes as returned by PostgREST (snake_case). */
 type TranslationRow = { locale: Locale } & Record<string, unknown>;
@@ -180,6 +183,11 @@ export class SupabaseProvider implements DataProvider {
     return createSupabaseAdminClient();
   }
 
+  /** Uncached: for reads that decide a write. See createSupabaseFreshClient. */
+  private get freshDb() {
+    return createSupabaseFreshClient();
+  }
+
   async getCourses(): Promise<Course[]> {
     const { data, error } = await this.db
       .from('courses')
@@ -256,10 +264,13 @@ export class SupabaseProvider implements DataProvider {
    * Holding the place for the length of `pending_ttl_minutes` closes it,
    * and the hourly sweep releases anything abandoned.
    */
-  private async withHolds(groups: StudyGroup[]): Promise<StudyGroup[]> {
+  private async withHolds(
+    groups: StudyGroup[],
+    db = this.db
+  ): Promise<StudyGroup[]> {
     if (groups.length === 0) return groups;
 
-    const { data, error } = await this.db
+    const { data, error } = await db
       .from('enrollments')
       .select('group_id')
       .eq('status', 'pending_payment')
@@ -293,22 +304,30 @@ export class SupabaseProvider implements DataProvider {
   }
 
   async getGroupById(id: string): Promise<StudyGroup | null> {
-    const { data, error } = await this.db
+    return this.loadGroup(id, this.db);
+  }
+
+  private async loadGroup(
+    id: string,
+    db: ReturnType<typeof createSupabaseAdminClient>
+  ): Promise<StudyGroup | null> {
+    const { data, error } = await db
       .from('study_groups')
       .select('*')
       .eq('id', id)
       .maybeSingle();
     if (error) throw error;
     if (!data) return null;
-    const [group] = await this.withHolds([mapGroup(data)]);
+    const [group] = await this.withHolds([mapGroup(data)], db);
     return group ?? null;
   }
 
   async createRegistration(
     input: RegistrationInput
   ): Promise<RegistrationResult> {
-    const db = this.db;
-    const group = await this.getGroupById(input.groupId);
+    // Every read here decides a write, so none may come from the cache.
+    const db = this.freshDb;
+    const group = await this.loadGroup(input.groupId, db);
     if (!group) throw new Error(`Unknown study group: ${input.groupId}`);
 
     // Upsert the student by email.

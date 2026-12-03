@@ -210,7 +210,14 @@ export async function submitRegistration(
       `[registration] failed for ${maskEmail(input.email)} on ${input.groupId}`,
       error
     );
-    const message = error instanceof Error ? error.message : String(error);
+    // Database errors arrive as plain objects with a message, not Errors;
+    // String() on those gave the admins "[object Object]".
+    const message =
+      error instanceof Error
+        ? error.message
+        : typeof error === 'object' && error !== null && 'message' in error
+          ? String((error as { message: unknown }).message)
+          : String(error);
     await reportRejection(
       `ошибка на сервере (группа ${input.groupId}): ${message.slice(0, 300)}`
     );

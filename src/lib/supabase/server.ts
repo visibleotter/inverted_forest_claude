@@ -61,3 +61,27 @@ export function createSupabaseAdminClient() {
     }
   );
 }
+
+/**
+ * Service-role client that never reads from the Data Cache.
+ *
+ * For reads that decide a write. The cached client above serves a stale
+ * answer for one request after its minute is up while it refreshes in
+ * the background — fine for a schedule page, wrong for "does this person
+ * already have an unpaid enrollment?". That question, answered from a
+ * cache filled four minutes earlier, said "no" to someone retrying a
+ * failed checkout; the insert then hit the unique index and the visitor
+ * saw "something went wrong".
+ */
+export function createSupabaseFreshClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    {
+      auth: { persistSession: false },
+      global: {
+        fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' })
+      }
+    }
+  );
+}

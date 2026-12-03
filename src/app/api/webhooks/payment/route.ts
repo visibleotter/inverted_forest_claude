@@ -17,6 +17,9 @@ import { createSupabaseAdminClient } from '@/lib/supabase/server';
  * provider retries cannot double-charge a seat.
  */
 
+// Reads here decide writes; nothing may come from the Data Cache.
+export const dynamic = 'force-dynamic';
+
 const payloadSchema = z.object({
   event: z.enum(['payment.succeeded', 'payment.failed', 'payment.refunded']),
   enrollment_id: z.string().uuid(),
