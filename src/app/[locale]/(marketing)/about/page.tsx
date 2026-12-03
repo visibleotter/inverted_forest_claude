@@ -5,11 +5,12 @@ import { Link } from '@/i18n/navigation';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FadeIn } from '@/components/ui/fade-in';
+import { PulseBeams } from '@/components/ui/pulse-beams';
 import { Section } from '@/components/ui/section';
 import { siteConfig } from '@/lib/config';
 import { getData } from '@/lib/data';
 import type { Locale } from '@/lib/types';
-import { lt } from '@/lib/utils';
+import { cn, lt } from '@/lib/utils';
 
 export async function generateMetadata({
   params: { locale }
@@ -156,13 +157,16 @@ export default async function AboutPage({
         <FadeIn className="mx-auto flex max-w-xl flex-col items-center gap-4 text-center">
           <h2 className="text-3xl font-semibold">{t('ctaTitle')}</h2>
           <p className="text-muted-foreground">{t('ctaText')}</p>
+        </FadeIn>
+        <PulseBeams className="-mt-10 sm:-mt-6">
           <Link
             href="/courses"
-            className={buttonVariants({ variant: 'accent', size: 'lg' })}
+            // The large pill the beams meet: 300×100, the gap they leave.
+            className={cn(buttonVariants({ variant: 'accent' }), 'h-[100px] w-[min(300px,80vw)] text-2xl')}
           >
             {t('ctaButton')}
           </Link>
-        </FadeIn>
+        </PulseBeams>
       </Section>
     </>
   );

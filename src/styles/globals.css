@@ -220,6 +220,59 @@
     background-image: none;
   }
 
+  /*
+   * Call to action (buttonVariants accent): a dark pill with a fine rim,
+   * the label shading paper -> glow -> paper, and a warm light that comes
+   * down over the top of the pill on hover.
+   *
+   * All three are layers of the button's own background — the label layer
+   * clipped to the text — so any markup works, icons included. Pseudo-
+   * elements cannot do it: whatever they paint lands on top of a clipped
+   * label. The hover light slides in by background-position, which
+   * transitions where swapping images would not. Icons draw in
+   * currentColor, which the clipped label makes clear, so they get glow.
+   */
+  .btn-pulse {
+    color: transparent;
+    background-image:
+      linear-gradient(90deg, rgb(var(--c-paper)), rgb(var(--c-glow)) 50%, rgb(var(--c-paper))),
+      radial-gradient(75% 100% at 50% 0%, rgb(var(--c-glow) / 0.3), transparent 75%),
+      linear-gradient(rgb(var(--c-forest)), rgb(var(--c-forest)));
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-position: 0 0, 0 -6rem, 0 0;
+    -webkit-background-clip: text, padding-box, padding-box;
+    background-clip: text, padding-box, padding-box;
+    box-shadow:
+      inset 0 0 0 1px rgb(var(--c-paper) / 0.12),
+      0 18px 40px -22px rgb(var(--c-forest) / 0.8);
+    transition: background-position 0.5s;
+  }
+
+  .btn-pulse:hover,
+  .btn-pulse:focus-visible {
+    background-position: 0 0, 0 0, 0 0;
+  }
+
+  .btn-pulse svg {
+    color: rgb(var(--c-glow));
+  }
+
+  /* On a dark band the pill needs a brighter rim to stand off the ground. */
+  .surface-dark .btn-pulse {
+    box-shadow:
+      inset 0 0 0 1px rgb(var(--c-glow) / 0.35),
+      0 18px 40px -22px rgb(0 0 0 / 0.8);
+  }
+
+  @media (forced-colors: active) {
+    .btn-pulse {
+      color: ButtonText;
+      background-image: none;
+      border: 1px solid ButtonText;
+    }
+  }
+
   /* The light the fire throws around itself, under the flame. */
   .campfire-glow {
     position: absolute;

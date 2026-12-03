@@ -9,8 +9,10 @@ const buttonVariants = cva(
       variant: {
         primary:
           'bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm',
-        accent:
-          'bg-accent text-accent-foreground hover:opacity-90 shadow-sm font-semibold',
+        // The site's call to action: a dark pill with a fine rim, text
+        // shading paper → glow → paper, and a warm light rising from the
+        // top on hover. Drawn in globals.css (.btn-pulse).
+        accent: 'btn-pulse rounded-full font-semibold',
         outline:
           'border border-border bg-transparent hover:bg-muted text-foreground',
         ghost: 'hover:bg-muted text-foreground'
