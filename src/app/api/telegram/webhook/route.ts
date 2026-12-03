@@ -47,6 +47,7 @@ interface Update {
   chat_member?: {
     chat: { id: number };
     from: TelegramUser;
+    old_chat_member?: { status: string };
     new_chat_member: { status: string; user: TelegramUser };
     invite_link?: { invite_link: string };
   };
@@ -55,6 +56,24 @@ interface Update {
     chat: { id: number; title?: string; type: string };
     new_chat_member: { status: string; can_invite_users?: boolean };
   };
+}
+
+function describeUpdate(update: Update): string {
+  if (update.chat_member) {
+    const m = update.chat_member;
+    return `chat_member · chat ${m.chat.id} · user ${m.new_chat_member.user.id} · ${
+      m.old_chat_member?.status ?? '?'
+    } → ${m.new_chat_member.status} · ${m.invite_link ? 'via invite link' : 'no invite link'}`;
+  }
+  if (update.my_chat_member) {
+    const m = update.my_chat_member;
+    return `my_chat_member · ${m.chat.type} ${m.chat.id} · bot ${m.new_chat_member.status}`;
+  }
+  if (update.message) {
+    const command = update.message.text?.trim().match(/^\/\w+/)?.[0];
+    return `message · ${update.message.chat?.type ?? '?'} · ${command ?? 'not a command'}`;
+  }
+  return `other · ${Object.keys(update).filter((key) => key !== 'update_id').join(', ')}`;
 }
 
 function adminUserIds(): Set<string> {
@@ -86,6 +105,12 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'invalid json' }, { status: 400 });
   }
+
+  // One line per update, before handling: when a join does not register,
+  // the question is always "what did Telegram actually send", and nothing
+  // else can answer it. No names, usernames or message text — ids and
+  // statuses only.
+  await log('telegram.update', describeUpdate(update)).catch(() => undefined);
 
   try {
     if (update.chat_member) await handleChatMember(update.chat_member);
