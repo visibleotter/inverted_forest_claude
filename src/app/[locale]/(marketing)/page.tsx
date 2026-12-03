@@ -18,6 +18,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { FadeIn } from '@/components/ui/fade-in';
 import { Section } from '@/components/ui/section';
 import { CourseExpandableCards } from '@/components/marketing/course-expandable-cards';
+import { ManifestoCard } from '@/components/marketing/manifesto-card';
 import { SmoothScrollHero } from '@/components/ui/smooth-scroll-hero';
 // import { NewsletterForm } from '@/components/marketing/newsletter-form';
 import { visibleFaq, type FaqItem } from '@/lib/content/faq';
@@ -61,6 +62,7 @@ export default async function HomePage({
     { icon: Video, title: t('how4Title'), text: t('how4Text') }
   ];
 
+  const manifesto = splitInTwo(t('manifesto'));
   const faqItems = visibleFaq(tFaq.raw('items') as FaqItem[]);
 
   return (
@@ -106,32 +108,7 @@ export default async function HomePage({
         a blank line in the admin sets the break, otherwise it falls on the
         sentence nearest the middle.
       */}
-      <Section className="campfire-band soft-dark soft-bottom surface-dark overflow-hidden text-paper sm:py-32">
-        {/*
-          The fire. Its black ground is dropped with a screen blend, so
-          only the flame lands on the forest — which is also why it sits
-          straight in the section and not inside a wrapper: a masked or
-          filtered wrapper would blend it against nothing and bring the
-          black square back. Visitors who asked for reduced motion get a
-          single still frame instead.
-        */}
-        <div aria-hidden className="campfire-glow pointer-events-none absolute inset-0 -z-[1]" />
-        <picture>
-          <source
-            srcSet="/images/flame-still.webp"
-            media="(prefers-reduced-motion: reduce)"
-          />
-          <img
-            src="/images/flame.webp"
-            alt=""
-            aria-hidden
-            width={480}
-            height={480}
-            loading="lazy"
-            decoding="async"
-            className="campfire-flame pointer-events-none absolute bottom-12 left-1/2 -z-[1] w-[min(80vw,30rem)] -translate-x-1/2 select-none sm:bottom-16"
-          />
-        </picture>
+      <Section className="campfire-band soft-dark soft-bottom surface-dark overflow-hidden text-paper">
         <FadeIn className="mx-auto max-w-3xl text-center">
           <BookOpenText
             className="mx-auto mb-6 h-8 w-8 text-accent"
@@ -141,25 +118,48 @@ export default async function HomePage({
             {t('manifestoTitle')}
           </h2>
         </FadeIn>
-        <div className="mx-auto mt-10 grid max-w-5xl items-start gap-5 pb-36 sm:mt-14 sm:pb-52 lg:grid-cols-2 lg:gap-10">
-          {splitInTwo(t('manifesto')).map((part, i) => (
-            // The frosted pane is outside FadeIn on purpose: FadeIn animates
-            // a blur filter, and a filtered ancestor stops backdrop-blur
-            // from seeing the fire behind it.
-            <div
-              key={i}
-              className={cn(
-                'rounded-card border border-sage/15 bg-forest/75 p-6 shadow-[0_20px_60px_-30px_rgb(0_0_0/0.6)] backdrop-blur-md sm:p-8',
-                i === 1 && 'lg:mt-24'
-              )}
-            >
-              <FadeIn delay={i * 0.15}>
-                <p className="text-pretty text-lg leading-relaxed text-paper/90">
-                  {part}
-                </p>
-              </FadeIn>
-            </div>
-          ))}
+        {/*
+          Two voices with the fire between them: side by side on a wide
+          screen, stacked with the fire in the middle below that — so the
+          flame is in view right under the heading rather than a screen
+          further down.
+        */}
+        <div className="mx-auto mt-8 grid max-w-2xl items-center gap-2 sm:mt-12 xl:max-w-6xl xl:grid-cols-[minmax(0,1fr)_minmax(0,17rem)_minmax(0,1fr)]">
+          {manifesto[0] && (
+            <ManifestoCard tone="glow" className="xl:-translate-y-8">
+              {manifesto[0]}
+            </ManifestoCard>
+          )}
+          {/*
+            The fire. Its black ground is dropped with a screen blend, so
+            only the flame lands on the forest. Nothing between it and the
+            section may carry a filter, mask or opacity — that would blend
+            it against nothing and bring the black square back. Visitors
+            who asked for reduced motion get a single still frame.
+          */}
+          <div className="relative mx-auto w-[min(72vw,18rem)] xl:w-full">
+            <span aria-hidden className="campfire-glow" />
+            <picture>
+              <source
+                srcSet="/images/flame-still.webp"
+                media="(prefers-reduced-motion: reduce)"
+              />
+              <img
+                src="/images/flame.webp"
+                alt=""
+                aria-hidden
+                width={480}
+                height={480}
+                decoding="async"
+                className="campfire-flame relative -mx-[20%] block h-auto w-[140%] max-w-none select-none"
+              />
+            </picture>
+          </div>
+          {manifesto[1] && (
+            <ManifestoCard tone="sage" delay={0.15} className="xl:translate-y-16">
+              {manifesto[1]}
+            </ManifestoCard>
+          )}
         </div>
       </Section>
 
