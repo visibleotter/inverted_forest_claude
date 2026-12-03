@@ -70,3 +70,18 @@ export function upcomingLesson(group: LessonGroup, now: Date): { date: string; a
   }
   return null;
 }
+
+/** Messages other than lesson reminders go out only between these hours. */
+export const QUIET_HOURS = { from: 21, until: 9, timeZone: 'Asia/Jerusalem' } as const;
+
+/** True at night, by the clock in Israel: 21:00 to 09:00. */
+export function isQuietHour(now: Date): boolean {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: QUIET_HOURS.timeZone,
+      hour: '2-digit',
+      hourCycle: 'h23'
+    }).format(now)
+  );
+  return hour >= QUIET_HOURS.from || hour < QUIET_HOURS.until;
+}

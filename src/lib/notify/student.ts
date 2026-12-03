@@ -2,7 +2,7 @@ import { siteConfig } from '@/lib/config';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { sendMessage } from '@/lib/telegram/client';
 import { weekdayName } from '@/lib/utils';
-import { upcomingLesson } from './lesson-time';
+import { isQuietHour, upcomingLesson } from './lesson-time';
 
 /**
  * Messages from the bot to a student.
@@ -21,6 +21,11 @@ import { upcomingLesson } from './lesson-time';
  *
  * "At most once" is a row in `student_notifications` written *before* the
  * send. A failed send deletes the row again so the next run can retry.
+ *
+ * Nothing but lesson reminders goes out between 21:00 and 09:00 Israel
+ * time: those messages are sent by sweeps that run again in the daytime,
+ * so a quiet hour only delays them. A lesson reminder is tied to its
+ * lesson and cannot wait, so at night it arrives silently instead.
  */
 
 type Kind = 'lesson' | 'past_due' | 'access_ending' | 'start_confirmed';
@@ -74,7 +79,8 @@ async function sendOnce(
   to: Recipient,
   kind: Kind,
   key: string,
-  text: string
+  text: string,
+  options: { silent?: boolean } = {}
 ): Promise<boolean> {
   const db = createSupabaseAdminClient();
   const { error } = await db
@@ -85,7 +91,7 @@ async function sendOnce(
   if (error) return false;
 
   try {
-    await sendMessage(to.chatId, text);
+    await sendMessage(to.chatId, text, { disableNotification: options.silent });
     return true;
   } catch (failure) {
     console.warn(`[notify] ${kind} to ${to.enrollmentId} failed`, failure);
@@ -152,28 +158,47 @@ export async function sendLessonReminders(now = new Date()): Promise<number> {
     if (!to) continue;
     const lesson = upcomingLesson(to.group, now);
     if (!lesson) continue;
-    if (await sendOnce(to, 'lesson', lesson.date, lessonText(to))) sent += 1;
+    const silent = isQuietHour(now);
+    if (await sendOnce(to, 'lesson', lesson.date, lessonText(to), { silent })) sent += 1;
   }
   return sent;
 }
 
 /* ── 2. A monthly charge did not go through ─────────────────────────── */
 
-export async function notifyPastDue(
-  enrollmentId: string,
-  graceUntil: string,
-  subscriptionState: string
-): Promise<void> {
+/**
+ * Daily, after the sweep has marked missed charges. Everyone past due who
+ * has not been told about this paid-through date is told now.
+ */
+export async function sendPastDueNotices(now = new Date()): Promise<number> {
+  if (isQuietHour(now)) return 0;
   const db = createSupabaseAdminClient();
-  const { data } = await db
+  const { data, error } = await db
     .from('enrollments')
     .select(RECIPIENT_SELECT)
-    .eq('id', enrollmentId)
-    .maybeSingle();
-  const to = toRecipient(data);
+    .eq('status', 'past_due')
+    .not('telegram_chat_id', 'is', null)
+    .limit(500);
+  if (error) throw error;
+
+  let sent = 0;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const paidThrough = (data as any)?.paid_through as string | undefined;
-  if (!to || !paidThrough) return;
+  for (const row of (data ?? []) as any[]) {
+    if (!row.paid_through || !row.grace_until) continue;
+    if (await notifyPastDue(row, row.grace_until, row.subscription_status)) sent += 1;
+  }
+  return sent;
+}
+
+async function notifyPastDue(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  row: any,
+  graceUntil: string,
+  subscriptionState: string
+): Promise<boolean> {
+  const to = toRecipient(row);
+  const paidThrough = row.paid_through as string;
+  if (!to) return false;
 
   const until = longDate(graceUntil.slice(0, 10), to.locale);
   const contact = siteConfig.telegramUrl;
@@ -188,7 +213,7 @@ export async function notifyPastDue(
         ? `Оплаченный период курса «${to.courseTitle}» закончился. Доступ к каналу группы сохранится до ${until}. Чтобы продолжить, напишите нам: ${contact}`
         : `Не получилось списать оплату за следующий месяц курса «${to.courseTitle}». Доступ к каналу группы сохранится до ${until}. Напишите нам — пришлём новую ссылку на оплату: ${contact}`;
 
-  await sendOnce(to, 'past_due', paidThrough, text);
+  return sendOnce(to, 'past_due', paidThrough, text);
 }
 
 /* ── 3. A cancelled subscription is about to run out ────────────────── */
@@ -197,6 +222,7 @@ const ENDING_NOTICE_DAYS = 3;
 
 /** Daily. Returns how many notices went out. */
 export async function sendAccessEndingNotices(now = new Date()): Promise<number> {
+  if (isQuietHour(now)) return 0;
   const today = now.toISOString().slice(0, 10);
   const soon = new Date(now.getTime() + ENDING_NOTICE_DAYS * 86_400_000)
     .toISOString()
@@ -232,7 +258,9 @@ export async function sendAccessEndingNotices(now = new Date()): Promise<number>
 
 /* ── 4. The start date is confirmed ─────────────────────────────────── */
 
-export async function notifyStartConfirmed(groupId: string): Promise<number> {
+export async function notifyStartConfirmed(groupId: string, now = new Date()): Promise<number> {
+  // At night this waits for the morning sweep, sendStartNotices.
+  if (isQuietHour(now)) return 0;
   const db = createSupabaseAdminClient();
   const { data, error } = await db
     .from('enrollments')
@@ -257,5 +285,25 @@ export async function notifyStartConfirmed(groupId: string): Promise<number> {
         : `Дата старта подтверждена: курс «${to.courseTitle}» начинается ${longDate(g.startDate, 'ru')}. Занятия — каждую неделю, ${day}, в ${g.startTime}${zone}. Я напомню за час до каждого занятия.`;
     if (await sendOnce(to, 'start_confirmed', g.startDate, text)) sent += 1;
   }
+  return sent;
+}
+
+/**
+ * Daily: groups whose confirmed start is still ahead. Catches a date
+ * confirmed at night, and a student who paid after it was confirmed.
+ */
+export async function sendStartNotices(now = new Date()): Promise<number> {
+  if (isQuietHour(now)) return 0;
+  const db = createSupabaseAdminClient();
+  const { data, error } = await db
+    .from('study_groups')
+    .select('id')
+    .eq('start_date_confirmed', true)
+    .gte('start_date', now.toISOString().slice(0, 10))
+    .not('status', 'in', '(cancelled,completed)');
+  if (error) throw error;
+
+  let sent = 0;
+  for (const group of data ?? []) sent += await notifyStartConfirmed(group.id as string, now);
   return sent;
 }

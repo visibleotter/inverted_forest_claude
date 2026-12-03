@@ -1,4 +1,4 @@
--- Lesson reminders: Supabase calls the site every 10 minutes.
+-- Lesson reminders: Supabase calls the site every 15 minutes.
 --
 -- Run once in Supabase → SQL Editor, AFTER migration 0008.
 --
@@ -24,7 +24,7 @@ where exists (select 1 from cron.job where jobname = 'inverted-forest-lesson-rem
 
 select cron.schedule(
   'inverted-forest-lesson-reminders',
-  '*/10 * * * *',
+  '*/15 * * * *',
   $$
   select net.http_post(
     url := 'https://inverted-forest.vercel.app/api/cron/reminders',

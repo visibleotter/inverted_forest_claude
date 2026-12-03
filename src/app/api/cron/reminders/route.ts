@@ -8,7 +8,7 @@ import { secretsMatch } from '@/lib/security';
  *
  * Needs to run every few minutes, which a Vercel Hobby cron cannot do
  * (daily only — and a more frequent entry fails the whole deployment). So
- * Supabase calls it: pg_cron + pg_net every ten minutes, set up once by
+ * Supabase calls it: pg_cron + pg_net every fifteen minutes, set up once by
  * `supabase/lesson-reminders-cron.sql`, with the same `CRON_SECRET` the
  * daily sweep uses. Each reminder is sent once however often this runs.
  */

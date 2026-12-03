@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { upcomingLesson, zonedInstant } from './lesson-time.ts';
+import { isQuietHour, upcomingLesson, zonedInstant } from './lesson-time.ts';
 
 // A Tuesday-evening group in Israel. 2026-12-08 is a Tuesday (winter, UTC+2).
 const group = {
@@ -36,4 +36,13 @@ test('a lesson just after midnight is reminded the evening before', () => {
   const late = { ...group, weekday: 3, startTime: '00:30' }; // Wednesday 00:30 local
   const lesson = upcomingLesson(late, new Date('2026-12-08T21:45:00Z')); // Tue 23:45 local
   assert.equal(lesson?.date, '2026-12-09');
+});
+
+test('quiet hours are 21:00 to 09:00 in Israel, winter and summer', () => {
+  assert.equal(isQuietHour(new Date('2026-12-08T06:59:00Z')), true); // 08:59 winter
+  assert.equal(isQuietHour(new Date('2026-12-08T07:00:00Z')), false); // 09:00
+  assert.equal(isQuietHour(new Date('2026-12-08T18:59:00Z')), false); // 20:59
+  assert.equal(isQuietHour(new Date('2026-12-08T19:00:00Z')), true); // 21:00
+  assert.equal(isQuietHour(new Date('2027-06-08T06:30:00Z')), false); // 09:30 summer
+  assert.equal(isQuietHour(new Date('2027-06-08T05:30:00Z')), true); // 08:30 summer
 });
