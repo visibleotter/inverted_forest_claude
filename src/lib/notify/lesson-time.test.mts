@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isQuietHour, upcomingLesson, zonedInstant } from './lesson-time.ts';
+import { isQuietHour, lessonToday, zonedInstant } from './lesson-time.ts';
 
 // A Tuesday-evening group in Israel. 2026-12-08 is a Tuesday (winter, UTC+2).
 const group = {
@@ -10,32 +10,27 @@ const group = {
   startDate: '2026-12-01',
   endDate: '2027-03-30'
 };
+const tuesdayMorning = new Date('2026-12-08T08:00:00Z'); // 10:00 local
 
 test('wall-clock time in Israel becomes the right instant, winter and summer', () => {
   assert.equal(zonedInstant('2026-12-08', '19:00', 'Asia/Jerusalem').toISOString(), '2026-12-08T17:00:00.000Z');
   assert.equal(zonedInstant('2027-06-08', '19:00', 'Asia/Jerusalem').toISOString(), '2027-06-08T16:00:00.000Z');
 });
 
-test('a lesson an hour away is due, at its own date', () => {
-  const lesson = upcomingLesson(group, new Date('2026-12-08T16:00:00Z')); // 18:00 local
+test('the morning of a lesson day finds that lesson', () => {
+  const lesson = lessonToday(group, tuesdayMorning);
   assert.equal(lesson?.date, '2026-12-08');
+  assert.equal(lesson?.at.toISOString(), '2026-12-08T17:00:00.000Z');
 });
 
-test('too early, already started, or the wrong day: nothing', () => {
-  assert.equal(upcomingLesson(group, new Date('2026-12-08T15:30:00Z')), null); // 17:30, 90 min ahead
-  assert.equal(upcomingLesson(group, new Date('2026-12-08T17:05:00Z')), null); // started
-  assert.equal(upcomingLesson(group, new Date('2026-12-09T16:00:00Z')), null); // Wednesday
+test('another weekday, or a lesson already begun: nothing', () => {
+  assert.equal(lessonToday(group, new Date('2026-12-09T08:00:00Z')), null); // Wednesday
+  assert.equal(lessonToday({ ...group, startTime: '09:30' }, tuesdayMorning), null); // began at 09:30
 });
 
 test('no reminders before the start date or after the end date', () => {
-  assert.equal(upcomingLesson({ ...group, startDate: '2026-12-15' }, new Date('2026-12-08T16:00:00Z')), null);
-  assert.equal(upcomingLesson({ ...group, endDate: '2026-12-01' }, new Date('2026-12-08T16:00:00Z')), null);
-});
-
-test('a lesson just after midnight is reminded the evening before', () => {
-  const late = { ...group, weekday: 3, startTime: '00:30' }; // Wednesday 00:30 local
-  const lesson = upcomingLesson(late, new Date('2026-12-08T21:45:00Z')); // Tue 23:45 local
-  assert.equal(lesson?.date, '2026-12-09');
+  assert.equal(lessonToday({ ...group, startDate: '2026-12-15' }, tuesdayMorning), null);
+  assert.equal(lessonToday({ ...group, endDate: '2026-12-01' }, tuesdayMorning), null);
 });
 
 test('quiet hours are 21:00 to 09:00 in Israel, winter and summer', () => {

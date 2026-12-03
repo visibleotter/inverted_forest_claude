@@ -2,14 +2,14 @@ import { siteConfig } from '@/lib/config';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { sendMessage } from '@/lib/telegram/client';
 import { weekdayName } from '@/lib/utils';
-import { isQuietHour, upcomingLesson } from './lesson-time';
+import { isQuietHour, lessonToday } from './lesson-time';
 
 /**
  * Messages from the bot to a student.
  *
  * Four of them, each sent at most once per enrollment and occasion:
  *
- *  * `lesson`        — an hour before each lesson, with the meeting link.
+ *  * `lesson`        — the morning of each lesson day, with the meeting link.
  *  * `past_due`      — a monthly charge did not go through.
  *  * `access_ending` — the subscription was cancelled; access ends soon.
  *  * `start_confirmed` — the group's start date is now real.
@@ -22,10 +22,9 @@ import { isQuietHour, upcomingLesson } from './lesson-time';
  * "At most once" is a row in `student_notifications` written *before* the
  * send. A failed send deletes the row again so the next run can retry.
  *
- * Nothing but lesson reminders goes out between 21:00 and 09:00 Israel
- * time: those messages are sent by sweeps that run again in the daytime,
- * so a quiet hour only delays them. A lesson reminder is tied to its
- * lesson and cannot wait, so at night it arrives silently instead.
+ * Nothing goes out between 21:00 and 09:00 Israel time. Everything is
+ * sent by the daily morning sweep (or, for a confirmed start date, also
+ * when the admin saves it in the daytime), so a quiet hour only delays.
  */
 
 type Kind = 'lesson' | 'past_due' | 'access_ending' | 'start_confirmed';
@@ -79,8 +78,7 @@ async function sendOnce(
   to: Recipient,
   kind: Kind,
   key: string,
-  text: string,
-  options: { silent?: boolean } = {}
+  text: string
 ): Promise<boolean> {
   const db = createSupabaseAdminClient();
   const { error } = await db
@@ -91,7 +89,7 @@ async function sendOnce(
   if (error) return false;
 
   try {
-    await sendMessage(to.chatId, text, { disableNotification: options.silent });
+    await sendMessage(to.chatId, text);
     return true;
   } catch (failure) {
     console.warn(`[notify] ${kind} to ${to.enrollmentId} failed`, failure);
@@ -127,18 +125,19 @@ function lessonText(to: Recipient): string {
   const link = to.group.meetingUrl;
   if (to.locale === 'en') {
     return (
-      `In an hour, at ${time}${zoneNote(to.group.timezone, 'en')}, there is a lesson of «${to.courseTitle}».` +
+      `Today at ${time}${zoneNote(to.group.timezone, 'en')} there is a lesson of «${to.courseTitle}».` +
       (link ? `\n\nJoin here: ${link}` : '\n\nThe link to join is in the group channel.')
     );
   }
   return (
-    `Через час, в ${time}${zoneNote(to.group.timezone, 'ru')}, занятие курса «${to.courseTitle}».` +
+    `Сегодня в ${time}${zoneNote(to.group.timezone, 'ru')} занятие курса «${to.courseTitle}».` +
     (link ? `\n\nСсылка на занятие: ${link}` : '\n\nСсылка на занятие — в канале группы.')
   );
 }
 
-/** Called every few minutes. Returns how many reminders went out. */
+/** Daily, in the morning. Returns how many reminders went out. */
 export async function sendLessonReminders(now = new Date()): Promise<number> {
+  if (isQuietHour(now)) return 0;
   const db = createSupabaseAdminClient();
   const { data, error } = await db
     .from('enrollments')
@@ -156,10 +155,9 @@ export async function sendLessonReminders(now = new Date()): Promise<number> {
     if (!g?.start_date_confirmed || g.status === 'cancelled' || g.status === 'completed') continue;
     const to = toRecipient(row);
     if (!to) continue;
-    const lesson = upcomingLesson(to.group, now);
+    const lesson = lessonToday(to.group, now);
     if (!lesson) continue;
-    const silent = isQuietHour(now);
-    if (await sendOnce(to, 'lesson', lesson.date, lessonText(to), { silent })) sent += 1;
+    if (await sendOnce(to, 'lesson', lesson.date, lessonText(to))) sent += 1;
   }
   return sent;
 }
@@ -281,8 +279,8 @@ export async function notifyStartConfirmed(groupId: string, now = new Date()): P
     const zone = zoneNote(g.timezone, to.locale);
     const text =
       to.locale === 'en'
-        ? `The start date is confirmed: «${to.courseTitle}» begins on ${longDate(g.startDate, 'en')}. Lessons are every ${day} at ${g.startTime}${zone}. I will remind you an hour before each one.`
-        : `Дата старта подтверждена: курс «${to.courseTitle}» начинается ${longDate(g.startDate, 'ru')}. Занятия — каждую неделю, ${day}, в ${g.startTime}${zone}. Я напомню за час до каждого занятия.`;
+        ? `The start date is confirmed: «${to.courseTitle}» begins on ${longDate(g.startDate, 'en')}. Lessons are every ${day} at ${g.startTime}${zone}. I will remind you on the morning of each lesson day.`
+        : `Дата старта подтверждена: курс «${to.courseTitle}» начинается ${longDate(g.startDate, 'ru')}. Занятия — каждую неделю, ${day}, в ${g.startTime}${zone}. Я буду напоминать утром в день каждого занятия.`;
     if (await sendOnce(to, 'start_confirmed', g.startDate, text)) sent += 1;
   }
   return sent;

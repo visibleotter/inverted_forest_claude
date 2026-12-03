@@ -319,7 +319,7 @@ async function handleStart(chatId: string, payload: string | undefined) {
           `Она одноразовая и действует до ${until}. Не пересылайте её: войти по ней сможет только один человек.
 
 ` +
-          'Здесь же я буду напоминать о занятиях за час до начала.'
+          'Здесь же я буду напоминать о занятиях — утром в день занятия.'
       );
     } else if (result.status === 'already_joined') {
       await reply(`Вы уже в канале группы — найдите его в списке чатов Telegram. ${contact}`);
