@@ -1,5 +1,6 @@
 import { siteConfig } from '../config';
 import { emit } from '../events';
+import { fullCoursePrice } from '@/lib/pricing';
 import {
   getCheckoutProvider,
   successUrl,
@@ -505,7 +506,7 @@ export class SupabaseProvider implements DataProvider {
                 ? `${title} · full course, ${months} ${months === 1 ? 'month' : 'months'}`
                 : `${title} · курс целиком, ${months} мес.`
               : title,
-            price: isFull ? course.monthlyPrice * months : course.monthlyPrice,
+            price: isFull ? fullCoursePrice(course.monthlyPrice, months) : course.monthlyPrice,
             qty: 1,
             vat: vatRate()
           }

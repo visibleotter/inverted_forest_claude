@@ -221,7 +221,7 @@ export const contentPlaces: ContentPlace[] = [
         id: 'priceCard',
         title: s('Карточка цены справа', 'The travelling price card'),
         hint: s('Едет вдоль страницы курса справа — только на широком экране', 'Travels down the right of the course page — wide screens only'),
-        keys: ['pricingTitle', 'groupSizeShort', 'onceAWeek', 'chooseGroup']
+        keys: ['pricingTitle', 'fullDiscount', 'groupSizeShort', 'onceAWeek', 'chooseGroup']
       },
       {
         id: 'format',

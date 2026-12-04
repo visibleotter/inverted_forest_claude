@@ -154,7 +154,8 @@
     "listenLink": "Listen to a fragment",
     "chooseGroup": "Choose a group",
     "groupSizeShort": "Up to {capacity} per group",
-    "onceAWeek": "Once a week, 60–90 minutes"
+    "onceAWeek": "Once a week, 60–90 minutes",
+    "fullDiscount": "{percent}% off when you pay for the whole course at once"
   },
   "schedule": {
     "group": "Group",
@@ -227,9 +228,9 @@
     "afterPayment2": "In the channel: the class link before each session, and notice of any reschedules",
     "planTitle": "How would you like to pay",
     "planMonthly": "Monthly",
-    "planMonthlyNote": "Charged once a month, {months} times. Card entered once; the subscription ends with the course on its own.",
+    "planMonthlyNote": "Charged once a month, {months} times, by bank card only. You enter the card once; the subscription ends with the course.",
     "planFull": "The whole course at once",
-    "planFullNote": "One payment for all {months} months. Nothing to remember later.",
+    "planFullNote": "One payment for all {months} months — {percent}% less than paying monthly. Pay by card, Bit, Google Pay or Apple Pay.",
     "participantTitle": "Who is attending",
     "participantName": "Student's full name",
     "participantNameHint": "Filled in by the adult who pays. We send the channel invite to them on Telegram.",
