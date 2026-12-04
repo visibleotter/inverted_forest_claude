@@ -2,7 +2,8 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Link } from '@/i18n/navigation';
@@ -99,9 +100,18 @@ export function RegistrationForm({
       // to the external payment page. The site never processes payments.
       setTimeout(() => {
         window.location.assign(state.paymentUrl!);
-      }, 2500);
+      }, 1500);
     }
   }
+
+  // The form is long and the summary beside it is sticky, so when the form
+  // gives way to the short confirmation the reader is left scrolled past
+  // it. Bring them back to the top, where the message is.
+  useEffect(() => {
+    if (result.status === 'success') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [result.status]);
 
   if (result.status === 'success') {
     return (
@@ -109,6 +119,9 @@ export function RegistrationForm({
         className="rounded-card border border-border bg-card p-8"
         role="status"
       >
+        {result.paymentUrl && (
+          <Loader2 className="mb-4 h-7 w-7 animate-spin text-accent" aria-hidden />
+        )}
         <h2 className="text-2xl font-semibold">
           {result.paymentUrl ? t('successTitle') : t('successNoPaymentTitle')}
         </h2>
