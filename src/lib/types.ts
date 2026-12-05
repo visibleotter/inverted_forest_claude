@@ -239,7 +239,13 @@ export interface Payment {
   externalId: string | null;
   /** 1 = first month, 2 = second … null for one-off payments. */
   periodIndex: number | null;
+  /** Allpay's own receipt, from the webhook, when it sends one. */
   receiptUrl: string | null;
+  /**
+   * The owner's receipt (a Google Doc link), attached by hand once the
+   * payment has been put through the books. Empty = not processed yet.
+   */
+  receiptDocUrl: string | null;
   createdAt: string;
 }
 

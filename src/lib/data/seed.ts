@@ -1500,6 +1500,7 @@ export const demoPayments: Payment[] = [
     externalId: 'enr_001#1',
     periodIndex: 1,
     receiptUrl: 'https://allpay.to/receipt/demo',
+    receiptDocUrl: 'https://docs.google.com/document/d/demo',
     createdAt: '2026-06-28T10:18:00Z'
   },
   {
@@ -1512,6 +1513,7 @@ export const demoPayments: Payment[] = [
     externalId: 'enr_002#1',
     periodIndex: 1,
     receiptUrl: 'https://allpay.to/receipt/demo',
+    receiptDocUrl: null,
     createdAt: '2026-06-30T18:43:00Z'
   },
   {
@@ -1524,6 +1526,7 @@ export const demoPayments: Payment[] = [
     externalId: null,
     periodIndex: 1,
     receiptUrl: null,
+    receiptDocUrl: null,
     createdAt: '2026-07-02T09:06:00Z'
   },
   {
@@ -1536,6 +1539,7 @@ export const demoPayments: Payment[] = [
     externalId: 'enr_004#1',
     periodIndex: 1,
     receiptUrl: null,
+    receiptDocUrl: null,
     createdAt: '2026-07-05T20:25:00Z'
   }
 ];

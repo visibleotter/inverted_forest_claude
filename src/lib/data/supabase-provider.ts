@@ -728,6 +728,7 @@ export class SupabaseProvider implements DataProvider {
       externalId: row.external_id,
       periodIndex: row.period_index ?? null,
       receiptUrl: row.receipt_url ?? null,
+      receiptDocUrl: row.receipt_doc_url ?? null,
       createdAt: row.created_at,
       studentName: row.enrollments?.students
         ? `${row.enrollments.students.first_name} ${row.enrollments.students.last_name}`

@@ -496,6 +496,44 @@ export async function adminDismissOrphan(orphanId: string): Promise<ActionResult
   return { ok: true, message: 'dismissed' };
 }
 
+/**
+ * Attach (or clear, with an empty string) the owner's receipt for a payment —
+ * a link to the Google Doc that shows it went through the books.
+ */
+const receiptUrlSchema = z.union([
+  z.literal(''),
+  z
+    .string()
+    .max(2000)
+    .url()
+    .refine((value) => value.startsWith('https://'), 'https_only')
+]);
+
+export async function adminSetPaymentReceipt(
+  paymentId: string,
+  url: string
+): Promise<ActionResult> {
+  const blocked = await guard();
+  if (blocked) return blocked;
+  if (!idSchema.safeParse(paymentId).success) return { ok: false, error: 'bad_id' };
+  const parsed = receiptUrlSchema.safeParse(url.trim());
+  if (!parsed.success) return { ok: false, error: 'bad_url' };
+
+  const db = createSupabaseAdminClient();
+  const { error } = await db
+    .from('payments')
+    .update({ receipt_doc_url: parsed.data || null })
+    .eq('id', paymentId);
+  if (error) {
+    return {
+      ok: false,
+      error: isMissingColumn(error) ? 'migration_0009' : error.message
+    };
+  }
+  refresh();
+  return { ok: true };
+}
+
 /** Attach an unmatched payment to the enrollment it belongs to. */
 export async function adminResolveOrphan(
   orphanId: string,
