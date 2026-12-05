@@ -12,7 +12,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
-import { AccordionItem } from '@/components/ui/accordion';
+import { SplitFaq } from '@/components/ui/split-faq';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FadeIn } from '@/components/ui/fade-in';
@@ -26,6 +26,14 @@ import { visibleFaq, type FaqItem } from '@/lib/content/faq';
 import { getData } from '@/lib/data';
 import { splitInTwo } from '@/lib/split-text';
 import { cn } from '@/lib/utils';
+
+// One picture per FAQ question on the home page, from the course covers.
+const FAQ_IMAGES = [
+  '/images/courses/greek-philosophy.jpg',
+  '/images/courses/ancient-greece.jpg',
+  '/images/courses/ancient-mythology.jpg',
+  '/images/courses/prehistoric-mindset.jpg'
+];
 
 export async function generateMetadata({
   params: { locale }
@@ -267,12 +275,8 @@ export default async function HomePage({
 
       {/* FAQ preview */}
       <Section className="section-soft" title={t('faqTitle')}>
-        <FadeIn className="max-w-3xl">
-          <div className="rounded-card border border-border bg-card px-6">
-            {faqItems.slice(0, 4).map((item) => (
-              <AccordionItem key={item.q} question={item.q} answer={item.a} />
-            ))}
-          </div>
+        <FadeIn>
+          <SplitFaq items={faqItems.slice(0, 4)} images={FAQ_IMAGES} />
           <Link
             href="/faq"
             className={cn(buttonVariants({ variant: 'outline' }), 'mt-6')}
