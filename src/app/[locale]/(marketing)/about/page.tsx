@@ -8,6 +8,7 @@ import { FadeIn } from '@/components/ui/fade-in';
 import { PulseBeams } from '@/components/ui/pulse-beams';
 import { RichText } from '@/components/ui/rich-text';
 import { Section } from '@/components/ui/section';
+import { Velaris } from '@/components/ui/velaris';
 import { siteConfig } from '@/lib/config';
 import { getData } from '@/lib/data';
 import type { Locale } from '@/lib/types';
@@ -46,24 +47,31 @@ export default async function AboutPage({
 
   return (
     <>
-      <div className="container-content pt-16 sm:pt-20">
-        <FadeIn className="max-w-2xl">
-          <h1 className="text-balance text-4xl font-semibold sm:text-5xl">
-            {t('title')}
-          </h1>
-          <div className="mt-4 text-lg text-muted-foreground">
-            <RichText text={t('intro')} />
-          </div>
-        </FadeIn>
-      </div>
+      {/*
+        The opening of the page — who we are and how it began — on a dark
+        band with the slow willow-and-water gradient moving behind it.
+        `soft-dark` is the ground it falls back to without WebGL.
+      */}
+      <Velaris fadeBottom className="soft-dark soft-bottom surface-dark text-paper">
+        <div className="container-content pt-20 sm:pt-28">
+          <FadeIn className="max-w-2xl">
+            <h1 className="text-balance text-4xl font-semibold sm:text-5xl">
+              {t('title')}
+            </h1>
+            <div className="mt-4 text-lg text-paper/85">
+              <RichText text={t('intro')} />
+            </div>
+          </FadeIn>
+        </div>
 
-      <Section title={t('storyTitle')}>
-        <FadeIn className="max-w-3xl space-y-5 text-lg leading-relaxed text-muted-foreground">
-          <RichText text={t('story1')} />
-          <RichText text={t('story2')} />
-          <RichText text={t('story3')} />
-        </FadeIn>
-      </Section>
+        <Section title={t('storyTitle')} className="surface-dark pb-28 sm:pb-36">
+          <FadeIn className="max-w-3xl space-y-5 text-lg leading-relaxed text-paper/85">
+            <RichText text={t('story1')} />
+            <RichText text={t('story2')} />
+            <RichText text={t('story3')} />
+          </FadeIn>
+        </Section>
+      </Velaris>
 
       {/* Teachers — hidden while there is one; see siteConfig.showTeachers */}
       {siteConfig.showTeachers && (
@@ -163,7 +171,8 @@ export default async function AboutPage({
             <RichText text={t('ctaText')} />
           </div>
         </FadeIn>
-        <PulseBeams className="-mt-10 sm:-mt-6">
+        {/* No pull-up: the top beam ends at the box's edge and would land on the text */}
+        <PulseBeams className="mt-2">
           <Link
             href="/courses"
             // The large pill the beams meet: 300×100, the gap they leave.
