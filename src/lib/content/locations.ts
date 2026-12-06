@@ -169,7 +169,7 @@ export const contentPlaces: ContentPlace[] = [
         id: 'card',
         title: s('Карточка курса', 'Course card'),
         hint: s('Эти же подписи используются на главной и на странице курса', 'The same labels are used on the home page and on a course page'),
-        keys: ['viewCourse', 'enroll', 'close', 'perMonth', 'months', 'nextCohort', 'seatsLeft', 'noSeats']
+        keys: ['viewCourse', 'more', 'enroll', 'close', 'perMonth', 'months', 'nextCohort', 'seatsLeft', 'noSeats']
       },
       {
         id: 'filter',
