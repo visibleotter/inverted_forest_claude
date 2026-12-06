@@ -498,6 +498,26 @@ export function CourseForm({ course, teachers }: Props) {
             />
 
             <div>
+              <label htmlFor={`module-image-${index}`} className={field}>
+                {t('moduleImage')}
+              </label>
+              <p className="mb-2 text-xs text-muted-foreground">{t('moduleImageHint')}</p>
+              <Input
+                id={`module-image-${index}`}
+                value={module.image ?? ''}
+                placeholder="https://…"
+                onChange={(event) =>
+                  set(
+                    'curriculum',
+                    draft.curriculum.map((item, i) =>
+                      i === index ? { ...item, image: event.target.value || null } : item
+                    )
+                  )
+                }
+              />
+            </div>
+
+            <div>
               <span className={field}>{t('topics')}</span>
               <p className="mb-2 text-xs text-muted-foreground">
                 {t('onePerLine')}

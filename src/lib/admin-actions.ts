@@ -870,6 +870,13 @@ const localizedList = z.object({
   en: z.array(z.string().trim().min(1).max(1000)).max(40)
 });
 
+// A full URL, or a path to a file shipped with the site
+// (/images/courses/…), which is where the course paintings now live.
+const imagePath = z
+  .string()
+  .trim()
+  .refine((v) => v.startsWith('/') || /^https?:\/\//.test(v), 'image must be a URL or /path');
+
 const courseSchema = z.object({
   id: z
     .string()
@@ -886,13 +893,7 @@ const courseSchema = z.object({
   durationMonths: z.number().int().min(1).max(24),
   monthlyPrice: z.number().nonnegative().finite(),
   currency: z.enum(['ILS', 'USD', 'EUR']),
-  // A full URL, or a path to a file shipped with the site
-  // (/images/courses/…), which is where the course paintings now live.
-  imageUrl: z
-    .string()
-    .trim()
-    .refine((v) => v.startsWith('/') || /^https?:\/\//.test(v), 'image must be a URL or /path')
-    .nullable(),
+  imageUrl: imagePath.nullable(),
   publicTelegramUrl: z.string().trim().url().nullable(),
   status: z.enum(['draft', 'published', 'archived']),
   featured: z.boolean(),
@@ -902,7 +903,13 @@ const courseSchema = z.object({
   outcomes: localizedList,
   audience: localizedList,
   curriculum: z
-    .array(z.object({ title: localizedString, topics: localizedList }))
+    .array(
+      z.object({
+        title: localizedString,
+        topics: localizedList,
+        image: imagePath.nullable().optional()
+      })
+    )
     .max(24),
   faq: z
     .array(z.object({ question: localizedString, answer: localizedString }))
@@ -1004,7 +1011,8 @@ export async function adminSaveCourse(
     audience: course.audience[locale],
     curriculum: course.curriculum.map((module) => ({
       title: module.title[locale],
-      items: module.topics[locale]
+      items: module.topics[locale],
+      image: module.image ?? null
     })),
     faq: course.faq.map((item) => ({
       question: item.question[locale],
