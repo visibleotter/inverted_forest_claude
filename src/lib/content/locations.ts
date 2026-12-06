@@ -517,6 +517,7 @@ export const contentPlaces: ContentPlace[] = [
       { id: 'status', title: s('Статусы', 'Statuses'), keys: ['status.*'] },
       { id: 'actions', title: s('Кнопки действий', 'Action buttons'), keys: ['actions.*'] },
       { id: 'enrollments', title: s('Записи студентов', 'Enrollments'), keys: ['enrollments.*'] },
+      { id: 'receipt', title: s('Квитанции к платежам', 'Payment receipts'), keys: ['receipt.*'] },
       { id: 'groupForm', title: s('Редактор группы', 'Group editor'), keys: ['groupForm.*'] },
       { id: 'courseForm', title: s('Редактор курса', 'Course editor'), keys: ['courseForm.*'] },
       { id: 'teacherForm', title: s('Редактор преподавателя', 'Teacher editor'), keys: ['teacherForm.*'] },

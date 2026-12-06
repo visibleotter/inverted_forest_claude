@@ -410,7 +410,8 @@
       "botStatus": "Bot",
       "members": "Members",
       "lastInvite": "Last invite",
-      "empty": "Nothing here yet"
+      "empty": "Nothing here yet",
+      "receipt": "Receipt"
     },
     "status": {
       "active": "Active",
@@ -666,6 +667,24 @@
       "telegramContactHint": "Username (@username) or the phone number the account is on. Use it to find the person if an invite link goes astray.",
       "telegramInvalid": "Telegram: enter a username like @username or a phone number.",
       "needsMigration": "Everything saved except Telegram: the database does not have the column yet (migration 0006)."
+    },
+    "receipt": {
+      "missing": "No receipt",
+      "open": "Receipt",
+      "change": "change",
+      "placeholder": "Google Doc link",
+      "save": "Save",
+      "cancel": "Cancel",
+      "remove": "Remove",
+      "confirmRemove": "Remove the receipt link from this payment?",
+      "badUrl": "Needs a link starting with https://",
+      "needsMigration": "Run migration 0009 in Supabase (SQL Editor) first.",
+      "demoMode": "Demo mode: changes are not saved.",
+      "allpay": "Allpay receipt",
+      "count": "{count, plural, one {# payment without a receipt} other {# payments without a receipt}}",
+      "allDone": "Every payment received has a receipt.",
+      "filterAll": "All",
+      "filterMissing": "No receipt"
     }
   },
   "notFound": {
