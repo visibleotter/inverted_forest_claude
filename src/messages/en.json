@@ -280,11 +280,11 @@
       },
       {
         "q": "How does payment work?",
-        "a": "Billing is monthly: you pay for a month of study, not for the whole course upfront. Payment is by card on our payment provider's secure page — we never receive or store your card details. Cancellation terms are set out in our Terms and Conditions."
+        "a": "You can pay monthly or for the whole course at once.\n\n**Monthly** — charged once a month, by bank card only. You enter the card once, and the subscription ends by itself with the course.\n\n**Whole course** — one payment at a discount, by card, Bit, Google Pay or Apple Pay.\n\nPayment is made on the secure page of our payment provider, Allpay — we never receive or store your card details. Cancellation terms are in our [Terms and Conditions](/terms#refund)."
       },
       {
         "q": "How do I get access to the group's Telegram channel?",
-        "a": "After payment we message you on Telegram with a personal link to the group’s private channel."
+        "a": "Right after payment the site shows a “Get the link in Telegram” button. It opens our bot, which sends you a personal invitation to the group’s private channel. If you paid outside the site, we will send you the bot link ourselves."
       },
       {
         "q": "What language are classes taught in?",
@@ -300,7 +300,7 @@
       },
       {
         "q": "Can I cancel and get a refund?",
-        "a": "Cancellation and refunds are governed by the Israeli Consumer Protection Law and are set out in full in the “Cancellation and Refund Policy” section of our Terms and Conditions. If you have questions, write to us and we'll walk you through it. In addition, if the course is not for you, write to us within 24 hours of the first lesson and we will refund your payment minus the cost of one lesson."
+        "a": "Cancellation and refunds are governed by the Israeli Consumer Protection Law and are set out in full in the “Cancellation and Refund Policy” section of our [Terms and Conditions](/terms#refund). If you have questions, write to us and we'll walk you through it. In addition, if the course is not for you, write to us within 24 hours of the first lesson and we will refund your payment minus the cost of one lesson."
       }
     ]
   },
@@ -353,7 +353,7 @@
     "schoolTitle": "About",
     "legalTitle": "Legal",
     "privacy": "Privacy",
-    "terms": "Terms",
+    "terms": "Terms and Conditions",
     "copyright": "© {year} Inverted Forest. All rights reserved."
   },
   "portal": {
