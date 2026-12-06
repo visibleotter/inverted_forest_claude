@@ -282,6 +282,127 @@
     }
   }
 
+  /*
+   * Course-card buttons (course-notched-cards.tsx).
+   *
+   * .btn-lift — rises a little under the pointer and gives under the
+   * finger. Restates the pill's own background-position transition, which
+   * a bare `transition` here would otherwise drop.
+   */
+  .btn-lift {
+    transition:
+      background-position 0.5s,
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-lift:hover,
+  .btn-lift:focus-visible {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 0 0 1px rgb(var(--c-paper) / 0.12),
+      0 22px 40px -18px rgb(var(--c-forest) / 0.85);
+  }
+
+  .btn-lift:active {
+    transform: translateY(0) scale(0.97);
+    transition-duration: 0.5s, 0.08s, 0.08s;
+  }
+
+  /* An arrow that leaves to the right while a fresh one slides in. */
+  .arrow-swap {
+    position: relative;
+    display: inline-flex;
+    width: 1rem;
+    height: 1rem;
+    overflow: hidden;
+  }
+
+  .arrow-swap > svg {
+    position: absolute;
+    inset: 0;
+    width: 1rem;
+    height: 1rem;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .arrow-swap > svg:last-child {
+    transform: translateX(-140%);
+  }
+
+  :is(a, button):is(:hover, :focus-visible) > .arrow-swap > svg:first-child {
+    transform: translateX(140%);
+  }
+
+  :is(a, button):is(:hover, :focus-visible) > .arrow-swap > svg:last-child {
+    transform: translateX(0);
+    transition-delay: 0.08s;
+  }
+
+  /*
+   * .btn-rise — the outline button fills from the bottom with fern, the
+   * way water rises: the surface comes up curved and settles flat. The
+   * text turns paper on it (8.5:1) — set with hover: utilities where the
+   * button is used, since a colour here would lose to the text-* utility.
+   */
+  .btn-rise {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition:
+      color 0.35s,
+      border-color 0.35s,
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-rise::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgb(var(--c-fern));
+    border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+    transform: translateY(102%);
+    transition:
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-rise:hover::before,
+  .btn-rise:focus-visible::before {
+    transform: translateY(0);
+    border-radius: 0;
+  }
+
+  .btn-rise:active {
+    transform: scale(0.97);
+    transition-duration: 0.35s, 0.35s, 0.08s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn-lift,
+    .btn-lift:active,
+    .arrow-swap > svg,
+    .btn-rise,
+    .btn-rise::before {
+      transition-duration: 0.01s;
+      transition-delay: 0s;
+    }
+
+    .btn-lift:hover,
+    .btn-lift:focus-visible,
+    .btn-lift:active,
+    .btn-rise:active {
+      transform: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .btn-rise::before {
+      display: none;
+    }
+  }
+
   /* The light the fire throws around itself, under the flame. */
   .campfire-glow {
     position: absolute;

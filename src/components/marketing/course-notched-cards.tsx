@@ -1,10 +1,14 @@
 import { ArrowRight } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
-import { buttonVariants } from '@/components/ui/button';
 import { NotchedCard } from '@/components/ui/notched-card';
 import type { Course, Locale } from '@/lib/types';
 import { cn, lt } from '@/lib/utils';
+
+// Not buttonVariants: its `transition-colors` utility would override the
+// transitions .btn-lift and .btn-rise (globals.css) are made of.
+const BUTTON =
+  'inline-flex h-9 items-center justify-center gap-2 rounded-full px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 /**
  * The home page's courses: a notched card per course, with "Записаться"
@@ -37,16 +41,19 @@ export async function CourseNotchedCards({ courses }: { courses: Course[] }) {
               openLabel={`${t('more')}: ${title}`}
               actions={
                 <>
-                  <Link
-                    href={`${href}/enroll`}
-                    className={cn(buttonVariants({ variant: 'accent', size: 'sm' }))}
-                  >
+                  <Link href={`${href}/enroll`} className={cn(BUTTON, 'btn-pulse btn-lift font-semibold')}>
                     {t('enroll')}
-                    <ArrowRight className="h-4 w-4" aria-hidden />
+                    <span className="arrow-swap" aria-hidden>
+                      <ArrowRight />
+                      <ArrowRight />
+                    </span>
                   </Link>
                   <Link
                     href={href}
-                    className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'rounded-full')}
+                    className={cn(
+                      BUTTON,
+                      'btn-rise border border-border font-medium text-foreground hover:border-fern hover:text-paper focus-visible:border-fern focus-visible:text-paper'
+                    )}
                   >
                     {t('more')}
                   </Link>
