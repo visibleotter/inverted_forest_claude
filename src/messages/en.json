@@ -122,7 +122,8 @@
       "adults": "Adults",
       "teens": "Teens",
       "children": "Children"
-    }
+    },
+    "more": "Learn more"
   },
   "course": {
     "aboutTitle": "About the course",

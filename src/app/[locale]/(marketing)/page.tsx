@@ -18,7 +18,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { FadeIn } from '@/components/ui/fade-in';
 import { RichText } from '@/components/ui/rich-text';
 import { Section } from '@/components/ui/section';
-import { CourseExpandableCards } from '@/components/marketing/course-expandable-cards';
+import { CourseNotchedCards } from '@/components/marketing/course-notched-cards';
 import { ManifestoCard } from '@/components/marketing/manifesto-card';
 import { SmoothScrollHero } from '@/components/ui/smooth-scroll-hero';
 // import { NewsletterForm } from '@/components/marketing/newsletter-form';
@@ -184,7 +184,7 @@ export default async function HomePage({
         title={t('featuredTitle')}
         subtitle={t('featuredSubtitle')}
       >
-        <CourseExpandableCards courses={courses} />
+        <CourseNotchedCards courses={courses} />
         <FadeIn className="mt-10">
           <Link href="/courses" className={buttonVariants({ variant: 'outline' })}>
             {t('allCourses')}
