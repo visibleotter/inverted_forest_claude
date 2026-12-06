@@ -73,6 +73,24 @@ export function readAlign(paragraph: string): { align: Align | null; rest: strin
   return { align: null, rest: paragraph };
 }
 
+/**
+ * For copy cut into pieces shown apart (the two manifesto cards): a piece
+ * that opens with no alignment marker takes the one the piece before it
+ * opened with. The editor aligns the text as a whole; cutting it in two
+ * should not leave the second half behind.
+ */
+export function carryAlign(parts: string[]): string[] {
+  let carried: Align | null = null;
+  return parts.map((part) => {
+    const { align } = readAlign(part);
+    if (align) {
+      carried = align;
+      return part;
+    }
+    return carried ? `${ALIGN_MARKERS[carried]} ${part}` : part;
+  });
+}
+
 export function splitParagraphs(text: string): string[] {
   return text
     .replace(/\r\n?/g, '\n')

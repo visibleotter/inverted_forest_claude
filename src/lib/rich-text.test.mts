@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseInline, parseRich, plainText, safeHref } from './rich-text.ts';
+import { carryAlign, parseInline, parseRich, plainText, safeHref } from './rich-text.ts';
 
 test('plain text is one paragraph of text', () => {
   assert.deepEqual(parseRich('Just words.'), [
@@ -67,4 +67,16 @@ test('plainText drops the markup and keeps the words', () => {
     plainText('[по центру] **Hello** *there*\n\nSee [courses](/courses).'),
     'Hello there See courses.'
   );
+});
+
+test('a piece cut off without a marker takes the alignment before it', () => {
+  const [first, second] = carryAlign(['[по центру] One. Two.', 'Three. Four.']);
+  assert.equal(first, '[по центру] One. Two.');
+  assert.equal(parseRich(second!)[0]!.align, 'center');
+  assert.deepEqual(parseRich(second!)[0]!.children, [{ type: 'text', value: 'Three. Four.' }]);
+});
+
+test('a piece with its own marker keeps it, and nothing is added without one', () => {
+  assert.deepEqual(carryAlign(['[center] A.', '[справа] B.']), ['[center] A.', '[справа] B.']);
+  assert.deepEqual(carryAlign(['A.', 'B.']), ['A.', 'B.']);
 });

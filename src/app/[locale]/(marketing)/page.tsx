@@ -24,6 +24,7 @@ import { SmoothScrollHero } from '@/components/ui/smooth-scroll-hero';
 // import { NewsletterForm } from '@/components/marketing/newsletter-form';
 import { visibleFaq, type FaqItem } from '@/lib/content/faq';
 import { getData } from '@/lib/data';
+import { carryAlign } from '@/lib/rich-text';
 import { splitInTwo } from '@/lib/split-text';
 import { cn } from '@/lib/utils';
 
@@ -71,7 +72,8 @@ export default async function HomePage({
     { icon: Video, title: t('how4Title'), text: t('how4Text') }
   ];
 
-  const manifesto = splitInTwo(t('manifesto'));
+  // The editor centres the manifesto as a whole; both cards keep it.
+  const manifesto = carryAlign(splitInTwo(t('manifesto')));
   const faqItems = visibleFaq(tFaq.raw('items') as FaqItem[]);
 
   return (
