@@ -1,6 +1,18 @@
 export type FaqItem = { q: string; a: string };
 
 /**
+ * Pictures for the split-panel FAQ (home and /faq), one per question and
+ * cycled when there are more questions: the course covers, then the hero.
+ */
+export const FAQ_IMAGES = [
+  '/images/courses/greek-philosophy.jpg',
+  '/images/courses/ancient-greece.jpg',
+  '/images/courses/ancient-mythology.jpg',
+  '/images/courses/prehistoric-mindset.jpg',
+  '/images/hero.webp'
+];
+
+/**
  * FAQ entries kept in the catalogues but not shown on the site.
  *
  * Hidden by position rather than deleted: the admin's edits are stored

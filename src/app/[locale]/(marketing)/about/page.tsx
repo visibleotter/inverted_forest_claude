@@ -171,7 +171,8 @@ export default async function AboutPage({
             <RichText text={t('ctaText')} />
           </div>
         </FadeIn>
-        <PulseBeams className="-mt-10 sm:-mt-6">
+        {/* No pull-up: the top beam ends at the box's edge and would land on the text */}
+        <PulseBeams className="mt-2">
           <Link
             href="/courses"
             // The large pill the beams meet: 300×100, the gap they leave.

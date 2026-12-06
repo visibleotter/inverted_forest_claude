@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { AccordionItem } from '@/components/ui/accordion';
 import { FadeIn } from '@/components/ui/fade-in';
 import { RichText } from '@/components/ui/rich-text';
-import { visibleFaq, type FaqItem } from '@/lib/content/faq';
+import { SplitFaq } from '@/components/ui/split-faq';
+import { FAQ_IMAGES, visibleFaq, type FaqItem } from '@/lib/content/faq';
 import { plainText } from '@/lib/rich-text';
 
 export async function generateMetadata({
@@ -49,10 +49,9 @@ export default async function FaqPage({
         </div>
       </FadeIn>
 
-      <FadeIn className="mt-12 max-w-3xl rounded-card border border-border bg-card px-6">
-        {items.map((item) => (
-          <AccordionItem key={item.q} question={item.q} answer={item.a} />
-        ))}
+      {/* The same split panel as on the home page, with every question */}
+      <FadeIn className="mt-12">
+        <SplitFaq items={items} images={FAQ_IMAGES} />
       </FadeIn>
     </div>
   );

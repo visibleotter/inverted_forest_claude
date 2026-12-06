@@ -22,19 +22,11 @@ import { CourseNotchedCards } from '@/components/marketing/course-notched-cards'
 import { ManifestoCard } from '@/components/marketing/manifesto-card';
 import { SmoothScrollHero } from '@/components/ui/smooth-scroll-hero';
 // import { NewsletterForm } from '@/components/marketing/newsletter-form';
-import { visibleFaq, type FaqItem } from '@/lib/content/faq';
+import { FAQ_IMAGES, visibleFaq, type FaqItem } from '@/lib/content/faq';
 import { getData } from '@/lib/data';
 import { carryAlign } from '@/lib/rich-text';
 import { splitInTwo } from '@/lib/split-text';
 import { cn } from '@/lib/utils';
-
-// One picture per FAQ question on the home page, from the course covers.
-const FAQ_IMAGES = [
-  '/images/courses/greek-philosophy.jpg',
-  '/images/courses/ancient-greece.jpg',
-  '/images/courses/ancient-mythology.jpg',
-  '/images/courses/prehistoric-mindset.jpg'
-];
 
 export async function generateMetadata({
   params: { locale }
