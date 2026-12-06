@@ -32,6 +32,15 @@ import { cn } from '@/lib/utils';
  *    barely-there settle.
  *  - prefers-reduced-motion shows the final state at once and collapses
  *    the section to one screen.
+ *  - Phones (2026-12-06 audit). The picture fills the large viewport, but
+ *    the copy and the hint are laid out in the *small* one (`svh`) below
+ *    the header: on iOS Safari `100vh` reaches behind the toolbars, so
+ *    centred copy sat partly under them and the button could not be seen
+ *    on an SE or with the toolbars showing. The copy centres "safely" —
+ *    if it is ever taller than the space, it starts at the top instead of
+ *    spilling over both edges. And the scroll budget is at most two
+ *    screens, so a short phone does not swipe through three before the
+ *    words arrive.
  */
 
 interface SmoothScrollHeroProps {
@@ -74,6 +83,27 @@ export function SmoothScrollHero({
   const reduce = mounted && prefersReduced;
   const { scrollY } = useScroll();
 
+  // At most two screens of scroll, so the gesture takes the same share of
+  // a short phone as of a desktop. Measured once (and on rotation): on iOS
+  // the height changes as the toolbars slide, and a budget that followed
+  // it would move the animation under the reader's finger.
+  const [budget, setBudget] = React.useState(scrollHeight);
+  const budgetRef = React.useRef(scrollHeight);
+  React.useEffect(() => {
+    const measure = () => {
+      const next = Math.round(Math.min(scrollHeight, window.innerHeight * 2));
+      budgetRef.current = next;
+      setBudget(next);
+    };
+    measure();
+    window.addEventListener('orientationchange', measure);
+    return () => window.removeEventListener('orientationchange', measure);
+  }, [scrollHeight]);
+
+  // Every phase below is a share of the budget, read through the ref, so
+  // a changed budget needs no new transforms.
+  const progress = useTransform(scrollY, (v) => v / budgetRef.current);
+
   /*
    * Four phases inside the sticky section's own scroll budget. At the
    * default 1800px these work out at roughly:
@@ -92,19 +122,14 @@ export function SmoothScrollHero({
    * too many and the page that follows reads as a blur by contrast — which
    * is exactly what 2400 did: 4.3 screens of hero against 5.6 of content.
    */
-  const imageDone = scrollHeight * 0.48;
-  const copyFrom = scrollHeight * 0.5;
-  const copyTo = scrollHeight * 0.64;
+  const imageDone = 0.48;
+  const copyFrom = 0.5;
+  const copyTo = 0.64;
 
   const clipStart = useTransform(
-    scrollY,
+    progress,
     [0, imageDone],
     [initialClipPercentage, 0]
-  );
-  const clipEnd = useTransform(
-    scrollY,
-    [0, imageDone],
-    [finalClipPercentage, 100]
   );
   /*
    * The window the picture opens through: rounded corners from the clip,
@@ -119,7 +144,7 @@ export function SmoothScrollHero({
    * the four stops can never come from different frames.
    */
   const clipPath = useMotionTemplate`inset(${clipStart}% round 24px)`;
-  const edgeMask = useTransform(scrollY, (v) => {
+  const edgeMask = useTransform(progress, (v) => {
     const p = Math.min(1, Math.max(0, v / imageDone));
     const s = initialClipPercentage * (1 - p);
     const e = finalClipPercentage + (100 - finalClipPercentage) * p;
@@ -140,20 +165,20 @@ export function SmoothScrollHero({
    * painting's 5:4 it stopped short of the bottom and ended on a hard
    * line above a band of plain forest.
    */
-  const imageScale = useTransform(scrollY, [0, imageDone], [1.12, 1]);
+  const imageScale = useTransform(progress, [0, imageDone], [1.12, 1]);
 
-  const contentOpacity = useTransform(scrollY, [copyFrom, copyTo], [0, 1]);
-  const contentY = useTransform(scrollY, [copyFrom, copyTo], [28, 0]);
+  const contentOpacity = useTransform(progress, [copyFrom, copyTo], [0, 1]);
+  const contentY = useTransform(progress, [copyFrom, copyTo], [28, 0]);
   const contentBlur = useTransform(
-    scrollY,
+    progress,
     [copyFrom, copyTo],
     ['blur(6px)', 'blur(0px)']
   );
   // Invisible copy must not be clickable or tabbable.
-  const contentPointer = useTransform(scrollY, (v) =>
+  const contentPointer = useTransform(progress, (v) =>
     v > copyFrom ? 'auto' : 'none'
   );
-  const veilOpacity = useTransform(scrollY, [copyFrom, copyTo], [0, 1]);
+  const veilOpacity = useTransform(progress, [copyFrom, copyTo], [0, 1]);
 
   /*
    * The hint sits at the exact point the image opens from, wrapped in a
@@ -163,9 +188,9 @@ export function SmoothScrollHero({
    * the opening, so the glow reads as becoming the picture.
    */
   const hintEnd = imageDone * 0.55;
-  const hintOpacity = useTransform(scrollY, [0, hintEnd], [1, 0]);
-  const hintScale = useTransform(scrollY, [0, hintEnd], [1, 1.12]);
-  const hintBlur = useTransform(scrollY, [0, hintEnd], ['blur(0px)', 'blur(8px)']);
+  const hintOpacity = useTransform(progress, [0, hintEnd], [1, 0]);
+  const hintScale = useTransform(progress, [0, hintEnd], [1, 1.12]);
+  const hintBlur = useTransform(progress, [0, hintEnd], ['blur(0px)', 'blur(8px)']);
 
   const mobile = mobileImage ?? desktopImage;
 
@@ -173,7 +198,7 @@ export function SmoothScrollHero({
     <>
       <div
         className={cn('relative w-full', className)}
-        style={{ height: reduce ? '100vh' : `calc(${scrollHeight}px + 100vh)` }}
+        style={{ height: reduce ? '100vh' : `calc(${budget}px + 100vh)` }}
       >
         <div className="sticky top-0 h-screen w-full overflow-hidden bg-forest">
           <motion.div
@@ -187,8 +212,10 @@ export function SmoothScrollHero({
                     WebkitMaskImage: edgeMask,
                     // Visible only where both ramps are: the four soft edges.
                     maskComposite: 'intersect',
-                    WebkitMaskComposite: 'source-in',
-                    willChange: 'clip-path, mask-image'
+                    WebkitMaskComposite: 'source-in'
+                    // No will-change here: Safari can keep a promoted
+                    // layer's first clip and mask — a zero-size window —
+                    // and never repaint it, which leaves a dark screen.
                   }
             }
           >
@@ -224,7 +251,9 @@ export function SmoothScrollHero({
 
           {children && (
             <motion.div
-              className="relative flex h-full items-center"
+              // The small viewport, below the header; `my-auto` on the
+              // child centres it without ever pushing its top out of view.
+              className="hero-safe relative flex flex-col pt-16 [&>*]:my-auto"
               style={
                 reduce
                   ? undefined
@@ -244,7 +273,7 @@ export function SmoothScrollHero({
             <motion.div
               aria-hidden
               style={{ opacity: hintOpacity, scale: hintScale, filter: hintBlur }}
-              className="pointer-events-none absolute inset-0 flex items-center justify-center"
+              className="hero-safe pointer-events-none absolute inset-x-0 top-0 flex items-center justify-center pt-16"
             >
               <div className="relative flex flex-col items-center">
                 {/* The glow: a soft ellipse of warm light that slowly breathes.
