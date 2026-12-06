@@ -40,12 +40,23 @@ export async function generateMetadata({
   };
 }
 
+/*
+ * The hero painting. Phones get a resized copy from the image optimiser
+ * (~4× lighter, cached for good) instead of the 272 KB original, and both
+ * are preloaded with the page: as a CSS background it was found late and
+ * fetched behind the scripts, so on a slow connection the window opened
+ * onto an empty dark frame.
+ */
+const HERO_DESKTOP = '/_next/image?url=%2Fimages%2Fhero.webp&w=1920&q=75';
+const HERO_MOBILE = '/_next/image?url=%2Fimages%2Fhero.webp&w=750&q=60';
+
 export default async function HomePage({
   params: { locale }
 }: {
   params: { locale: string };
 }) {
   setRequestLocale(locale);
+
   const t = await getTranslations('home');
   const tFaq = await getTranslations('faq');
   const courses = await getData().getCourses();
@@ -70,10 +81,16 @@ export default async function HomePage({
 
   return (
     <>
+      {/* One of the two, by screen width — ReactDOM.preload drops `media`
+          and a phone would fetch both. */}
+      <link rel="preload" as="image" href={HERO_MOBILE} media="(max-width: 767px)" fetchPriority="high" />
+      <link rel="preload" as="image" href={HERO_DESKTOP} media="(min-width: 768px)" fetchPriority="high" />
+
       {/* Hero — the image opens on scroll, then the copy rises into it */}
       <SmoothScrollHero
         scrollHeight={1800}
-        desktopImage="/images/hero.webp"
+        desktopImage={HERO_DESKTOP}
+        mobileImage={HERO_MOBILE}
         // Opens from nothing: a zero-area window at rest, so the first
         // screen carries no image at all until the reader scrolls.
         initialClipPercentage={50}
