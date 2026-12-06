@@ -33,7 +33,7 @@ export async function LegalDocumentView({ doc }: { doc: LegalDocument }) {
       </div>
 
       {doc.blocks.map((block, i) => (
-        <section key={i} className="mt-10">
+        <section key={i} id={block.id} className="mt-10 scroll-mt-24">
           {block.heading && (
             <h2 className="text-xl font-semibold">
               {lt(block.heading, locale)}

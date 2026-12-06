@@ -18,6 +18,8 @@ import type { LocalizedList, LocalizedString } from '../types';
  */
 
 export interface LegalBlock {
+  /** Anchor for links into the block, e.g. /terms#refund from the FAQ. */
+  id?: string;
   heading?: LocalizedString;
   paragraphs?: LocalizedString[];
   bullets?: LocalizedList;
@@ -375,6 +377,7 @@ export const termsAndConditions: LegalDocument = {
       ]
     },
     {
+      id: 'refund',
       heading: {
         ru: 'Отмена и возврат средств',
         en: 'Cancellation and Refund Policy'
