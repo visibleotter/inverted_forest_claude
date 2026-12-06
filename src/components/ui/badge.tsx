@@ -9,11 +9,12 @@ const badgeVariants = cva(
         default: 'bg-muted text-muted-foreground',
         accent: 'bg-accent/10 text-accent',
         outline: 'border border-border text-muted-foreground',
-        success:
-          'bg-emerald-100 text-emerald-800',
-        warning:
-          'bg-yellow-100 text-yellow-800',
-        danger: 'bg-red-100 text-red-800'
+        // Palette only (CLAUDE.md): places left in fern, few left on a wash
+        // of the warm light (glow as a ground, never as text on light),
+        // full in solid forest.
+        success: 'bg-fern/10 text-fern',
+        warning: 'bg-glow/35 text-forest',
+        danger: 'bg-forest text-paper'
       }
     },
     defaultVariants: { variant: 'default' }

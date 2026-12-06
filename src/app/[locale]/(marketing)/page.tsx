@@ -83,21 +83,24 @@ export default async function HomePage({
         continueDark
         className="surface-dark text-paper"
       >
-        <div className="container-content flex flex-col items-start gap-6">
-          <p className="text-sm font-semibold uppercase tracking-widest text-accent">
+        {/* Sized for the phone first: the whole block has to fit the
+            visible part of the screen below the header, button included,
+            down to a 568px-tall SE — and to a phone held sideways. */}
+        <div className="hero-copy container-content flex flex-col items-start gap-4 py-6 sm:gap-6">
+          <p className="text-xs font-semibold uppercase tracking-widest text-accent sm:text-sm">
             {t('heroEyebrow')}
           </p>
-          <h1 className="max-w-3xl text-balance text-4xl font-semibold leading-tight sm:text-5xl lg:text-6xl">
+          <h1 className="max-w-3xl text-balance text-3xl font-semibold leading-tight sm:text-5xl lg:text-6xl">
             {t('heroTitle')}
           </h1>
-          <div className="max-w-2xl text-lg leading-relaxed text-paper/80">
+          <div className="max-w-2xl text-base leading-relaxed text-paper/80 sm:text-lg">
             <RichText text={t('heroSubtitle')} />
           </div>
           <Link
             href="/courses"
             className={cn(
               buttonVariants({ variant: 'accent', size: 'lg' }),
-              'mt-4'
+              'mt-2 sm:mt-4'
             )}
           >
             {t('heroCtaPrimary')}

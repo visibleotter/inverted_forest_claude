@@ -96,6 +96,58 @@
 
 @layer components {
   /*
+   * The part of the first screen that is surely visible: the small
+   * viewport (iOS Safari with its toolbars showing). Browsers without
+   * `svh` keep 100vh.
+   */
+  .hero-safe {
+    height: 100vh;
+  }
+  @supports (height: 100svh) {
+    .hero-safe {
+      height: 100svh;
+    }
+  }
+
+  /*
+   * The hero copy on a short screen — an SE, a small Android, any phone
+   * held sideways: smaller type and tighter gaps, so the button still
+   * shows. Selectors beat the size utilities by specificity on purpose.
+   */
+  @media (max-height: 620px) {
+    .hero-copy {
+      gap: 0.75rem;
+      padding-block: 0.75rem;
+    }
+    .hero-copy h1 {
+      font-size: 1.5rem;
+      line-height: 1.25;
+    }
+    .hero-copy > div {
+      font-size: 0.875rem;
+      line-height: 1.55;
+    }
+  }
+  /* Shorter still: a first-generation SE, a phone held sideways. */
+  @media (max-height: 480px) {
+    .hero-copy {
+      gap: 0.5rem;
+      padding-block: 0.25rem;
+    }
+    .hero-copy h1 {
+      font-size: 1.25rem;
+    }
+    .hero-copy > div {
+      font-size: 0.8125rem;
+      line-height: 1.45;
+    }
+    .hero-copy > a {
+      height: 2.5rem;
+      margin-top: 0.25rem;
+    }
+  }
+
+  /*
    * Light grounds: soft washes behind a section — misty green entering
    * top-left, the warm light off the water bleeding up from bottom-right.
    * Strengths are set by measurement: where every layer overlaps, `moss`,
