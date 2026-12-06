@@ -63,14 +63,16 @@ function collectList(rows: TranslationRow[], field: string): LocalizedList {
   return out;
 }
 
-type LocalizedBlock = { title: string; items: string[] };
+// `image` is the same in every locale; it is stored in each so a block
+// stays one self-contained object.
+type LocalizedBlock = { title: string; items: string[]; image?: string | null };
 
 function collectBlocks(rows: TranslationRow[], field: string) {
   // Per-locale arrays of {title, items} → merged bilingual structures.
   const byLocale: Partial<Record<Locale, LocalizedBlock[]>> = {};
   for (const row of rows) {
     byLocale[row.locale] = ((row[field] as LocalizedBlock[]) ?? []).map(
-      (b) => ({ title: b.title ?? '', items: b.items ?? [] })
+      (b) => ({ title: b.title ?? '', items: b.items ?? [], image: b.image ?? null })
     );
   }
   const length = Math.max(byLocale.ru?.length ?? 0, byLocale.en?.length ?? 0);
@@ -82,7 +84,8 @@ function collectBlocks(rows: TranslationRow[], field: string) {
     topics: {
       ru: byLocale.ru?.[i]?.items ?? [],
       en: byLocale.en?.[i]?.items ?? []
-    }
+    },
+    image: byLocale.ru?.[i]?.image ?? byLocale.en?.[i]?.image ?? null
   }));
 }
 

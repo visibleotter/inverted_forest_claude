@@ -21,6 +21,7 @@ import { FadeIn } from '@/components/ui/fade-in';
 import { AudioFragments } from '@/components/marketing/audio-fragments';
 import { IlluminatedInitial } from '@/components/marketing/illuminated-initial';
 import { ScheduleSlots } from '@/components/marketing/schedule-slots';
+import { StickyBlocks } from '@/components/ui/sticky-blocks';
 import { siteConfig } from '@/lib/config';
 import { getData } from '@/lib/data';
 import type { Locale } from '@/lib/types';
@@ -54,6 +55,9 @@ function Block({
     </section>
   );
 }
+
+/** Where to look in the cover for blocks without a picture of their own. */
+const COVER_DETAILS = ['50% 50%', '12% 35%', '88% 60%', '30% 85%', '72% 15%', '50% 100%'];
 
 interface Props {
   params: { locale: string; slug: string };
@@ -320,61 +324,6 @@ export default async function CoursePage({ params: { locale, slug } }: Props) {
             </FadeIn>
           </Block>
 
-          {/* Curriculum */}
-          <Block title={t('curriculumTitle')}>
-            <div className="grid gap-6 sm:grid-cols-2">
-              {course.curriculum.map((module, i) => (
-                <FadeIn key={i} delay={i * 0.08}>
-                  <Card className="h-full">
-                    <CardContent>
-                      <p className="text-xs font-semibold uppercase tracking-widest text-accent">
-                        {t('moduleLabel', { number: i + 1 })}
-                      </p>
-                      <h3 className="mt-2 text-lg font-semibold">{lt(module.title, l)}</h3>
-                      <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
-                        {module.topics[l].map((topic) => (
-                          <li key={topic} className="flex items-start gap-2.5">
-                            <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden />
-                            {topic}
-                          </li>
-                        ))}
-                      </ul>
-                    </CardContent>
-                  </Card>
-                </FadeIn>
-              ))}
-            </div>
-          </Block>
-
-          {/* Teacher — hidden while there is one; see siteConfig.showTeachers */}
-          {siteConfig.showTeachers && teacher && (
-            <Block title={t('teacherTitle')}>
-              <FadeIn>
-                <Card>
-                  <CardContent className="sm:p-8">
-                    <h3 className="text-2xl font-semibold">{lt(teacher.name, l)}</h3>
-                    <p className="mt-1 text-sm font-medium text-accent">{lt(teacher.title, l)}</p>
-                    <p className="mt-4 leading-relaxed text-muted-foreground">{lt(teacher.bio, l)}</p>
-                  </CardContent>
-                </Card>
-              </FadeIn>
-            </Block>
-          )}
-
-          {/* Course FAQ */}
-          {course.faq.length > 0 && (
-            <Block title={t('faqTitle')}>
-              <FadeIn className="rounded-card border border-border bg-card px-6">
-                {course.faq.map((item, i) => (
-                  <AccordionItem
-                    key={i}
-                    question={lt(item.question, l)}
-                    answer={lt(item.answer, l)}
-                  />
-                ))}
-              </FadeIn>
-            </Block>
-          )}
         </div>
 
         {/* The travelling price card — wide screens only. */}
@@ -419,6 +368,97 @@ export default async function CoursePage({ params: { locale, slug } }: Props) {
             </Card>
           </div>
         </aside>
+      </div>
+
+      {/*
+        The programme, full width: on wide screens a pinned walk through the
+        blocks (StickyBlocks), one at a time beside its picture. On phones,
+        and for screen readers everywhere, the plain list of cards.
+      */}
+      {course.curriculum.length > 0 && (
+        <section className="scroll-mt-20 py-16 sm:py-20">
+          <div className="container-content mb-10 max-w-2xl">
+            <h2 className="text-balance text-3xl font-semibold sm:text-4xl">
+              {t('curriculumTitle')}
+            </h2>
+          </div>
+          <div className="container-content lg:sr-only">
+            <div className="grid gap-6 sm:grid-cols-2">
+              {course.curriculum.map((module, i) => (
+                <FadeIn key={i} delay={i * 0.08}>
+                  <Card className="h-full">
+                    <CardContent>
+                      <p className="text-xs font-semibold uppercase tracking-widest text-accent">
+                        {t('moduleLabel', { number: i + 1 })}
+                      </p>
+                      <h3 className="mt-2 text-lg font-semibold">{lt(module.title, l)}</h3>
+                      <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
+                        {module.topics[l].map((topic) => (
+                          <li key={topic} className="flex items-start gap-2.5">
+                            <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden />
+                            {topic}
+                          </li>
+                        ))}
+                      </ul>
+                    </CardContent>
+                  </Card>
+                </FadeIn>
+              ))}
+            </div>
+          </div>
+          <div className="hidden lg:block">
+            <StickyBlocks
+              items={course.curriculum.map((module, i) => ({
+                label: t('moduleLabel', { number: i + 1 }),
+                title: lt(module.title, l),
+                topics: module.topics[l],
+                // A block without its own picture shows a part of the
+                // cover — a different part for each, so the wipe still
+                // reveals something new.
+                image: module.image || course.imageUrl || '/images/hero.webp',
+                objectPosition: module.image
+                  ? undefined
+                  : COVER_DETAILS[i % COVER_DETAILS.length]
+              }))}
+            />
+          </div>
+        </section>
+      )}
+
+      <div className="container-content grid gap-x-12 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0">
+          {/* Teacher — hidden while there is one; see siteConfig.showTeachers */}
+          {siteConfig.showTeachers && teacher && (
+            <Block title={t('teacherTitle')}>
+              <FadeIn>
+                <Card>
+                  <CardContent className="sm:p-8">
+                    <h3 className="text-2xl font-semibold">{lt(teacher.name, l)}</h3>
+                    <p className="mt-1 text-sm font-medium text-accent">{lt(teacher.title, l)}</p>
+                    <p className="mt-4 leading-relaxed text-muted-foreground">{lt(teacher.bio, l)}</p>
+                  </CardContent>
+                </Card>
+              </FadeIn>
+            </Block>
+          )}
+
+          {/* Course FAQ */}
+          {course.faq.length > 0 && (
+            <Block title={t('faqTitle')}>
+              <FadeIn className="rounded-card border border-border bg-card px-6">
+                {course.faq.map((item, i) => (
+                  <AccordionItem
+                    key={i}
+                    question={lt(item.question, l)}
+                    answer={lt(item.answer, l)}
+                  />
+                ))}
+              </FadeIn>
+            </Block>
+          )}
+        </div>
+        {/* Keeps this column as wide as the one above it */}
+        <div className="hidden lg:block" aria-hidden />
       </div>
     </>
   );

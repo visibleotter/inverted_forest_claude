@@ -88,6 +88,11 @@ export interface AudioClip {
 export interface CurriculumModule {
   title: LocalizedString;
   topics: LocalizedList;
+  /**
+   * A picture for this block on the course page — a URL or /path. Optional:
+   * without one the page shows a detail of the course cover instead.
+   */
+  image?: string | null;
 }
 
 export interface FaqItem {

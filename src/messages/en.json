@@ -626,7 +626,9 @@
       "audioNoBucket": "Audio storage does not exist yet: run the SQL from migration 0007.",
       "audioNeedsMigration": "Course saved, but not its audio: the database lacks the column (migration 0007).",
       "audioUp": "Move up",
-      "audioDown": "Move down"
+      "audioDown": "Move down",
+      "moduleImage": "Block picture",
+      "moduleImageHint": "Optional. Shown on the right while this block is read. Without it, a detail of the course cover."
     },
     "teacherForm": {
       "new": "New teacher",
