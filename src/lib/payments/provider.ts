@@ -34,8 +34,13 @@ export interface CheckoutRequest {
   };
   locale: Locale;
   plan: EnrollmentPlan;
-  /** Number of monthly charges. Ignored when `plan` is 'full'. */
+  /**
+   * Number of monthly charges for `plan` 'subscription'. Every other plan
+   * is a single one-off payment and ignores it.
+   */
   installments: number;
+  /** When an unpaid link stops working. Provider default when absent. */
+  expiresAt?: Date;
   /** Where the provider reports the outcome. Always our own endpoint. */
   webhookUrl: string;
   /** Where the payer lands afterwards. */
@@ -92,6 +97,12 @@ export interface CheckoutProvider {
   getPaymentStatus(orderId: string): Promise<ProviderPaymentStatus>;
   getSubscriptionStatus(orderId: string): Promise<ProviderSubscriptionStatus>;
   cancelSubscription(orderId: string): Promise<void>;
+  /**
+   * Close an unpaid payment link so it can no longer be paid. Resolves to
+   * 'cancelled', 'paid' when the order was paid meanwhile, or 'busy' when
+   * the payer is in the middle of paying it right now.
+   */
+  cancelPayment(orderId: string): Promise<'cancelled' | 'paid' | 'busy'>;
   refund(orderId: string, amount?: number): Promise<void>;
   /** Are the credentials accepted, and is the account in test mode? */
   checkKeys(): Promise<{ ok: true; testMode: boolean } | { ok: false; error: string }>;

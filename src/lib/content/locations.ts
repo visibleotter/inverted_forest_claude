@@ -317,7 +317,7 @@ export const contentPlaces: ContentPlace[] = [
       {
         id: 'plan',
         title: s('Выбор способа оплаты', 'Payment plan choice'),
-        keys: ['planTitle', 'planMonthly', 'planMonthlyNote', 'planFull', 'planFullNote']
+        keys: ['planTitle', 'planMonthly', 'planMonthlyNote', 'planSubscription', 'planSubscriptionNote']
       },
       {
         id: 'participant',

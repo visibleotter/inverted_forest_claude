@@ -115,7 +115,9 @@ export default async function AdminEnrollmentsPage({
             <StatusBadge key="s" status={row.status} />,
             row.plan === 'monthly'
               ? t('enrollments.planMonthly')
-              : t('enrollments.planFull'),
+              : row.plan === 'subscription'
+                ? t('enrollments.planSubscription')
+                : t('enrollments.planFull'),
             dateFormat(row.paidThrough),
             <div key="a">
               <StatusBadge status={row.telegramAccessStatus} />

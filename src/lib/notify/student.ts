@@ -1,4 +1,5 @@
 import { siteConfig } from '@/lib/config';
+import { lastPaidPeriod, payLinkUrl } from '@/lib/payments/next-period';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { sendMessage } from '@/lib/telegram/client';
 import { weekdayName } from '@/lib/utils';
@@ -13,6 +14,9 @@ import { isQuietHour, lessonToday } from './lesson-time';
  *  * `past_due`      — a monthly charge did not go through.
  *  * `access_ending` — the subscription was cancelled; access ends soon.
  *  * `start_confirmed` — the group's start date is now real.
+ *  * `next_period`   — paying month by month: the link for the next month,
+ *                      five days before, the day before and on the last
+ *                      paid day.
  *
  * Delivery needs the student to have pressed "Start" on the bot — Telegram
  * allows nothing else — which the page after payment asks them to do.
@@ -27,7 +31,7 @@ import { isQuietHour, lessonToday } from './lesson-time';
  * when the admin saves it in the daytime), so a quiet hour only delays.
  */
 
-type Kind = 'lesson' | 'past_due' | 'access_ending' | 'start_confirmed';
+type Kind = 'lesson' | 'past_due' | 'access_ending' | 'start_confirmed' | 'next_period';
 type Locale = 'ru' | 'en';
 
 export interface Recipient {
@@ -47,22 +51,27 @@ export interface Recipient {
 
 /** The columns every notification needs, embedded in one read. */
 export const RECIPIENT_SELECT =
-  'id, status, paid_through, grace_until, subscription_status, telegram_chat_id, ' +
-  'students(locale), courses(title), ' +
+  'id, status, plan, paid_through, grace_until, subscription_status, telegram_chat_id, ' +
+  'students(locale), courses(duration_months, course_translations(locale, title)), ' +
   'study_groups(id, weekday, start_time, timezone, start_date, start_date_confirmed, end_date, status, meeting_url)';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function toRecipient(row: any): Recipient | null {
   if (!row?.telegram_chat_id || !row.study_groups) return null;
   const locale: Locale = row.students?.locale === 'en' ? 'en' : 'ru';
-  const title = row.courses?.title;
+  // Titles live in course_translations; there is no courses.title column.
+  const translations: { locale: string; title: string }[] =
+    row.courses?.course_translations ?? [];
+  const title =
+    translations.find((t) => t.locale === locale)?.title ??
+    translations.find((t) => t.locale === 'ru')?.title ??
+    '';
   const g = row.study_groups;
   return {
     enrollmentId: row.id,
     chatId: String(row.telegram_chat_id),
     locale,
-    courseTitle:
-      (typeof title === 'object' && title ? title[locale] ?? title.ru : title) ?? '',
+    courseTitle: title,
     group: {
       weekday: g.weekday,
       startTime: g.start_time,
@@ -202,6 +211,20 @@ async function notifyPastDue(
   const contact = siteConfig.telegramUrl;
   const cancelled = subscriptionState === 'cancelled';
 
+  if (row.plan === 'monthly') {
+    // Paying month by month: nothing failed, the next month simply is not
+    // paid yet. The message carries the link instead of "write to us".
+    const next = (await lastPaidPeriod(to.enrollmentId)) + 1;
+    const link = payLinkUrl(to.enrollmentId, next, to.locale);
+    const text =
+      to.locale === 'en'
+        ? `Month ${next} of «${to.courseTitle}» is not paid yet. You keep access to the group channel until ${until}.` +
+          (link ? `\n\nPay here by card, Bit, Google Pay or Apple Pay: ${link}` : `\n\nWrite to us for the payment link: ${contact}`)
+        : `${next}-й месяц курса «${to.courseTitle}» пока не оплачен. Доступ к каналу группы сохранится до ${until}.` +
+          (link ? `\n\nОплатить картой, Bit, Google Pay или Apple Pay: ${link}` : `\n\nНапишите нам, пришлём ссылку на оплату: ${contact}`);
+    return sendOnce(to, 'past_due', paidThrough, text);
+  }
+
   const text =
     to.locale === 'en'
       ? cancelled
@@ -303,5 +326,74 @@ export async function sendStartNotices(now = new Date()): Promise<number> {
 
   let sent = 0;
   for (const group of data ?? []) sent += await notifyStartConfirmed(group.id as string, now);
+  return sent;
+}
+
+/* ── 5. Paying month by month: the link for the next month ─────────── */
+
+/** Days before the end of the paid period on which the link goes out. */
+const NEXT_PERIOD_STAGES: { key: string; from: number; to: number }[] = [
+  { key: 'd5', from: 2, to: 5 },
+  { key: 'd1', from: 1, to: 1 },
+  { key: 'd0', from: 0, to: 0 }
+];
+
+function daysBetween(fromIso: string, toIso: string): number {
+  return Math.round(
+    (new Date(`${toIso}T00:00:00Z`).getTime() - new Date(`${fromIso}T00:00:00Z`).getTime()) /
+      86_400_000
+  );
+}
+
+/**
+ * Daily. For every active monthly enrollment whose paid period ends within
+ * five days and that has months still to pay: the link for the next month.
+ * Each stage goes out once per month (key `<month>:<stage>`), and a month
+ * already paid gets nothing, because `lastPaidPeriod` has moved past it.
+ *
+ * The link is to this site, not to Allpay, so the same link in an email or
+ * an older message is safe: the page checks whether the month is paid.
+ */
+export async function sendNextPeriodLinks(now = new Date()): Promise<number> {
+  if (isQuietHour(now)) return 0;
+  const today = now.toISOString().slice(0, 10);
+  const horizon = new Date(now.getTime() + 5 * 86_400_000).toISOString().slice(0, 10);
+
+  const db = createSupabaseAdminClient();
+  const { data, error } = await db
+    .from('enrollments')
+    .select(RECIPIENT_SELECT)
+    .eq('status', 'active')
+    .eq('plan', 'monthly')
+    .gte('paid_through', today)
+    .lte('paid_through', horizon)
+    .not('telegram_chat_id', 'is', null)
+    .limit(500);
+  if (error) throw error;
+
+  let sent = 0;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const row of (data ?? []) as any[]) {
+    const to = toRecipient(row);
+    if (!to || !row.paid_through) continue;
+    const months = Number(row.courses?.duration_months ?? 0);
+    const next = (await lastPaidPeriod(to.enrollmentId)) + 1;
+    if (months > 0 && next > months) continue;
+
+    const days = daysBetween(today, row.paid_through);
+    const stage = NEXT_PERIOD_STAGES.find((s) => days >= s.from && days <= s.to);
+    if (!stage) continue;
+
+    const link = payLinkUrl(to.enrollmentId, next, to.locale);
+    if (!link) continue;
+    const until = longDate(row.paid_through, to.locale);
+
+    const text =
+      to.locale === 'en'
+        ? `Month ${next} of «${to.courseTitle}» starts after ${until}. You can pay for it here: ${link}\n\nCard, Bit, Google Pay or Apple Pay. If you have already paid, nothing else is needed.`
+        : `${next}-й месяц курса «${to.courseTitle}» начинается после ${until}. Оплатить его можно здесь: ${link}\n\nКартой, Bit, Google Pay или Apple Pay. Если вы уже оплатили, больше ничего делать не нужно.`;
+
+    if (await sendOnce(to, 'next_period', `${next}:${stage.key}`, text)) sent += 1;
+  }
   return sent;
 }

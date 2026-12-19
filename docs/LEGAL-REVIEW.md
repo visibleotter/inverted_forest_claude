@@ -183,6 +183,12 @@ a rolling monthly subscription and a one-off 14-day statutory cancellation
 window are not the same thing, and the Terms currently only describe the
 latter.
 
+**2026-12-19:** two paragraphs added to the payment section of the Terms
+(marked `ADAPTED (2026-12-19)` in `src/lib/content/legal.ts`): the two ways
+to pay, the card authorisation the subscription gives, and how to stop
+future subscription charges. They are a first draft for counsel, not a
+reviewed text.
+
 ### C3. "Individuals over 18" vs. children's groups
 
 See A1. Beyond the Terms, consider whether the registration form needs an

@@ -1,6 +1,6 @@
 import { siteConfig } from '../config';
 import { emit } from '../events';
-import { fullCoursePrice } from '@/lib/pricing';
+import { subscriptionMonthlyPrice } from '@/lib/pricing';
 import {
   getCheckoutProvider,
   successUrl,
@@ -492,7 +492,7 @@ export class SupabaseProvider implements DataProvider {
     if (!course) return group.paymentUrl;
 
     const months = course.durationMonths;
-    const isFull = input.plan === 'full';
+    const isSubscription = input.plan === 'subscription';
     const title = course.title[input.locale] ?? course.title.ru;
 
     try {
@@ -503,13 +503,18 @@ export class SupabaseProvider implements DataProvider {
         items: [
           {
             // The line the payer sees on Allpay's page and on the receipt, so
-            // in their language: "· курс целиком, 3 мес." / "· full course, 3 months".
-            name: isFull
+            // in their language. Month by month, this is month 1; the bot
+            // sends the link for each next month.
+            name: isSubscription
               ? input.locale === 'en'
-                ? `${title} · full course, ${months} ${months === 1 ? 'month' : 'months'}`
-                : `${title} · курс целиком, ${months} мес.`
-              : title,
-            price: isFull ? fullCoursePrice(course.monthlyPrice, months) : course.monthlyPrice,
+                ? `${title} · subscription, ${months} ${months === 1 ? 'month' : 'months'}`
+                : `${title} · подписка, ${months} мес.`
+              : input.locale === 'en'
+                ? `${title} · month 1 of ${months}`
+                : `${title} · месяц 1 из ${months}`,
+            price: isSubscription
+              ? subscriptionMonthlyPrice(course.monthlyPrice)
+              : course.monthlyPrice,
             qty: 1,
             vat: vatRate()
           }

@@ -6,10 +6,12 @@ import { emit, redeliverPending } from '@/lib/events';
 import {
   sendAccessEndingNotices,
   sendLessonReminders,
+  sendNextPeriodLinks,
   sendPastDueNotices,
   sendStartNotices
 } from '@/lib/notify/student';
 import { getCheckoutProvider } from '@/lib/payments';
+import { lastPaidPeriod, payLinkUrl } from '@/lib/payments/next-period';
 import { secretsMatch } from '@/lib/security';
 import { getNumericSettings } from '@/lib/settings';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
@@ -70,10 +72,12 @@ export async function GET(request: NextRequest) {
     ['expiredPending', () => expirePending()],
     ['expiredInvites', () => expireInvites()],
     ['missedCharges', () => pollSubscriptions(settings.grace_period_days)],
+    ['missedMonths', () => markMonthlyPastDue(settings.grace_period_days)],
     ['graceElapsed', () => enforceGrace()],
     ['completed', () => completeFinished()],
     // Messages to students, after the tasks that decide them. They go out
     // only in the daytime; the schedule in vercel.json is set for that.
+    ['nextPeriodLinks', () => sendNextPeriodLinks()],
     ['pastDueNotices', () => sendPastDueNotices()],
     ['accessEndingNotices', () => sendAccessEndingNotices()],
     ['startNotices', () => sendStartNotices()],
@@ -151,7 +155,7 @@ async function pollSubscriptions(graceDays: number): Promise<number> {
     .from('enrollments')
     .select('id, order_id, paid_through, plan')
     .eq('status', 'active')
-    .eq('plan', 'monthly')
+    .eq('plan', 'subscription')
     .lt('paid_through', today())
     .limit(100);
 
@@ -209,6 +213,68 @@ async function pollSubscriptions(graceDays: number): Promise<number> {
 
   if (flagged > 0) {
     await alertAdmins(`ℹ️ ${flagged} enrollment(s) went past due this hour.`);
+  }
+  return flagged;
+}
+
+/**
+ * A month paid on its own that was not paid for.
+ *
+ * Nothing at Allpay to ask: the month is either in our ledger or not. An
+ * active monthly enrollment whose paid period has ended, with months of
+ * the course still to go, goes past due with the usual grace period. The
+ * student has had the link from the bot five days, one day and on the day
+ * before; the past-due notice and email carry it again.
+ */
+async function markMonthlyPastDue(graceDays: number): Promise<number> {
+  const db = createSupabaseAdminClient();
+  const { data } = await db
+    .from('enrollments')
+    .select('id, paid_through, students(locale), courses(duration_months)')
+    .eq('status', 'active')
+    .eq('plan', 'monthly')
+    .lt('paid_through', today())
+    .limit(100);
+
+  let flagged = 0;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const enrollment of (data ?? []) as any[]) {
+    const months = Number(enrollment.courses?.duration_months ?? 0);
+    const paid = await lastPaidPeriod(enrollment.id as string);
+    // The whole course is paid; completion closes it when the group ends.
+    if (months > 0 && paid >= months) continue;
+
+    const graceUntil = new Date(
+      new Date(`${enrollment.paid_through}T00:00:00Z`).getTime() +
+        graceDays * 24 * 60 * 60 * 1000
+    ).toISOString();
+
+    const { data: updated } = await db
+      .from('enrollments')
+      .update({ status: 'past_due', subscription_status: 'none', grace_until: graceUntil })
+      .eq('id', enrollment.id)
+      .eq('status', 'active')
+      .select('id');
+    if (!updated?.length) continue;
+
+    await emit('enrollment.past_due', enrollment.id as string, {
+      paid_through: enrollment.paid_through,
+      grace_until: graceUntil,
+      plan: 'monthly',
+      unpaid_period: paid + 1
+    });
+
+    const locale = enrollment.students?.locale === 'en' ? 'en' : 'ru';
+    await sendPastDueEmail(
+      enrollment.id as string,
+      graceDays,
+      payLinkUrl(enrollment.id as string, paid + 1, locale)
+    );
+    flagged += 1;
+  }
+
+  if (flagged > 0) {
+    await alertAdmins(`ℹ️ ${flagged} monthly enrollment(s) went past due: next month not paid.`);
   }
   return flagged;
 }

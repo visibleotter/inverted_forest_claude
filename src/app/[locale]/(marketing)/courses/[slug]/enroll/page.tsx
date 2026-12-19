@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { FULL_PAYMENT_DISCOUNT_PERCENT } from '@/lib/pricing';
+import { SUBSCRIPTION_DISCOUNT_PERCENT } from '@/lib/pricing';
 import { Link } from '@/i18n/navigation';
 import { FadeIn } from '@/components/ui/fade-in';
 import { ScheduleSlots } from '@/components/marketing/schedule-slots';
@@ -80,7 +80,7 @@ export default async function EnrollPage({ params: { locale, slug } }: Props) {
           {formatPrice(course.monthlyPrice, course.currency, l)}
         </span>{' '}
         {tCourses('perMonth')}.{' '}
-        {t('fullDiscount', { percent: FULL_PAYMENT_DISCOUNT_PERCENT })}.
+        {t('fullDiscount', { percent: SUBSCRIPTION_DISCOUNT_PERCENT })}.
       </p>
     </div>
   );

@@ -14,7 +14,7 @@ import { siteConfig } from '@/lib/config';
 import { HONEYPOT_FIELD } from '@/lib/honeypot';
 import { normalizeTelegramContact } from '@/lib/telegram-contact';
 import type { AgeGroup } from '@/lib/types';
-import { FULL_PAYMENT_DISCOUNT_PERCENT, fullCoursePrice, monthlyTotal } from '@/lib/pricing';
+import { SUBSCRIPTION_DISCOUNT_PERCENT, subscriptionMonthlyPrice } from '@/lib/pricing';
 import { cn, formatPrice } from '@/lib/utils';
 
 interface Props {
@@ -37,7 +37,7 @@ export function RegistrationForm({
   const t = useTranslations('register');
   const locale = useLocale();
   const [result, setResult] = useState<RegistrationState>({ status: 'idle' });
-  const [plan, setPlan] = useState<'monthly' | 'full'>('monthly');
+  const [plan, setPlan] = useState<'monthly' | 'subscription'>('monthly');
   const honeypotRef = useRef<HTMLInputElement>(null);
 
   // A children's or teens' group means the person filling in the form is
@@ -344,11 +344,12 @@ export function RegistrationForm({
         <legend className="sr-only">{t('planTitle')}</legend>
         <h3 className="text-sm font-semibold">{t('planTitle')}</h3>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {(['monthly', 'full'] as const).map((option) => {
+          {(['monthly', 'subscription'] as const).map((option) => {
             const selected = plan === option;
+            // Both are a price per month: the subscription's is lower.
             const total =
-              option === 'full'
-                ? fullCoursePrice(monthlyPrice, durationMonths)
+              option === 'subscription'
+                ? subscriptionMonthlyPrice(monthlyPrice)
                 : monthlyPrice;
             return (
               <label
@@ -370,37 +371,31 @@ export function RegistrationForm({
                     className="h-4 w-4 accent-[#2A4A3A]"
                   />
                   <span className="font-medium">
-                    {option === 'monthly' ? t('planMonthly') : t('planFull')}
+                    {option === 'monthly' ? t('planMonthly') : t('planSubscription')}
                   </span>
-                  {option === 'full' && (
+                  {option === 'subscription' && (
                     <span className="ml-auto rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
-                      −{FULL_PAYMENT_DISCOUNT_PERCENT}%
+                      −{SUBSCRIPTION_DISCOUNT_PERCENT}%
                     </span>
                   )}
                 </span>
                 <span className="mt-2 block font-display text-xl font-semibold">
                   {formatPrice(total, currency, locale as 'ru' | 'en')}
-                  {option === 'monthly' && (
-                    <span className="ml-1 font-sans text-sm font-normal text-muted-foreground">
-                      / {t('priceNote')}
-                    </span>
-                  )}
-                  {option === 'full' && (
+                  <span className="ml-1 font-sans text-sm font-normal text-muted-foreground">
+                    / {t('priceNote')}
+                  </span>
+                  {option === 'subscription' && (
                     <span className="ml-2 font-sans text-sm font-normal text-muted-foreground line-through">
-                      {formatPrice(
-                        monthlyTotal(monthlyPrice, durationMonths),
-                        currency,
-                        locale as 'ru' | 'en'
-                      )}
+                      {formatPrice(monthlyPrice, currency, locale as 'ru' | 'en')}
                     </span>
                   )}
                 </span>
                 <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">
                   {option === 'monthly'
                     ? t('planMonthlyNote', { months: durationMonths })
-                    : t('planFullNote', {
+                    : t('planSubscriptionNote', {
                         months: durationMonths,
-                        percent: FULL_PAYMENT_DISCOUNT_PERCENT
+                        percent: SUBSCRIPTION_DISCOUNT_PERCENT
                       })}
                 </span>
               </label>
