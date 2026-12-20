@@ -44,7 +44,10 @@ export function RegistrationForm({
   // not the person attending. Asking for both is the only way the group
   // list ever shows the child's name — and the only way two siblings
   // enrolled from one parent's address stay distinguishable.
-  const separateParticipant = audience === 'children' || audience === 'teens';
+  const childGroup = audience === 'children' || audience === 'teens';
+  // In a children's or teens' group the box is always ticked; in an adult
+  // group a parent can still tick it to enrol their child.
+  const [forChild, setForChild] = useState(childGroup);
 
   const schema = z.object({
     firstName: z.string().trim().min(1, t('errors.firstName')),
@@ -59,10 +62,9 @@ export function RegistrationForm({
         (value) => normalizeTelegramContact(value) !== null,
         t('errors.telegramContact')
       ),
-    participantName: separateParticipant
+    participantName: forChild
       ? z.string().trim().min(1, t('errors.participantName'))
       : z.string().trim().optional(),
-    participantBirthYear: z.string().trim().optional(),
     agreement: z.literal(true, {
       errorMap: () => ({ message: t('errors.agreement') })
     })
@@ -88,8 +90,7 @@ export function RegistrationForm({
     formData.set('agreement', values.agreement ? 'on' : '');
     formData.set('locale', locale);
     formData.set('plan', plan);
-    formData.set('participantName', values.participantName ?? '');
-    formData.set('participantBirthYear', values.participantBirthYear ?? '');
+    formData.set('participantName', forChild ? values.participantName ?? '' : '');
     formData.set(HONEYPOT_FIELD, honeypotRef.current?.value ?? '');
 
     const state = await submitRegistration({ status: 'idle' }, formData);
@@ -296,49 +297,46 @@ export function RegistrationForm({
         </div>
       </div>
 
-      {separateParticipant && (
-        <fieldset className="mt-8 border-t border-border pt-6">
-          <legend className="sr-only">{t('participantTitle')}</legend>
-          <h3 className="text-sm font-semibold">{t('participantTitle')}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t('participantNameHint')}
-          </p>
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="participantName"
-                className="mb-1.5 block text-sm font-medium"
-              >
-                {t('participantName')}
-              </label>
-              <Input
-                id="participantName"
-                aria-invalid={Boolean(errors.participantName)}
-                {...register('participantName')}
-              />
-              {errors.participantName && (
-                <p role="alert" className="mt-1.5 text-sm text-red-500">
-                  {errors.participantName.message}
-                </p>
-              )}
-            </div>
-            <div>
-              <label
-                htmlFor="participantBirthYear"
-                className="mb-1.5 block text-sm font-medium"
-              >
-                {t('participantBirthYear')}
-              </label>
-              <Input
-                id="participantBirthYear"
-                inputMode="numeric"
-                placeholder="2014"
-                {...register('participantBirthYear')}
-              />
-            </div>
+      <div className="mt-6">
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={forChild}
+            disabled={childGroup}
+            onChange={(event) => setForChild(event.target.checked)}
+            className="mt-0.5 h-4 w-4 accent-[#2A4A3A]"
+          />
+          <span>{t('forChild')}</span>
+        </label>
+        {forChild && (
+          <div className="mt-4 max-w-md">
+            <label
+              htmlFor="participantName"
+              className="mb-1.5 block text-sm font-medium"
+            >
+              {t('participantName')}
+            </label>
+            <Input
+              id="participantName"
+              autoComplete="off"
+              aria-invalid={Boolean(errors.participantName)}
+              aria-describedby="participantName-hint"
+              {...register('participantName')}
+            />
+            <p
+              id="participantName-hint"
+              className="mt-1.5 text-sm text-muted-foreground"
+            >
+              {t('participantNameHint')}
+            </p>
+            {errors.participantName && (
+              <p role="alert" className="mt-1.5 text-sm text-red-500">
+                {errors.participantName.message}
+              </p>
+            )}
           </div>
-        </fieldset>
-      )}
+        )}
+      </div>
 
       <fieldset className="mt-8 border-t border-border pt-6">
         <legend className="sr-only">{t('planTitle')}</legend>
