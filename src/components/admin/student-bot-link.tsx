@@ -42,9 +42,13 @@ export function StudentBotLink({
         <button
           type="button"
           onClick={copy}
-          className="inline-flex items-center gap-1 text-accent hover:underline"
+          className="inline-flex items-start gap-1.5 text-left text-accent hover:underline"
         >
-          {copied ? <Check className="h-3 w-3" aria-hidden /> : <Copy className="h-3 w-3" aria-hidden />}
+          {copied ? (
+            <Check className="mt-px h-3 w-3 shrink-0" aria-hidden />
+          ) : (
+            <Copy className="mt-px h-3 w-3 shrink-0" aria-hidden />
+          )}
           {copied ? t('botLinkCopied') : t('copyBotLink')}
         </button>
       )}
