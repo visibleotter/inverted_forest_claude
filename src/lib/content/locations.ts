@@ -322,8 +322,8 @@ export const contentPlaces: ContentPlace[] = [
       {
         id: 'participant',
         title: s('Кто будет заниматься', 'Who is attending'),
-        hint: s('Показывается только для детских и подростковых групп', 'Shown only for children and teen groups'),
-        keys: ['participantTitle', 'participantName', 'participantNameHint', 'participantBirthYear']
+        hint: s('Галочка «Занимается ребёнок» и имя ребёнка', 'The «A child is attending» box and the child’s name'),
+        keys: ['forChild', 'participantName', 'participantNameHint']
       },
       {
         id: 'fields',

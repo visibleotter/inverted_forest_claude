@@ -169,7 +169,7 @@ export async function submitRegistration(
     // only to the owner's own chat; nothing here is logged.
     const who = `${input.firstName} ${input.lastName}`.trim();
     const lines = [
-      '🌲 Новая запись',
+      '🌲 Новая запись — ещё не оплачена',
       `${course.title.ru} — ${AUDIENCE_RU[group.audience]}, ${WEEKDAY_RU[group.weekday] ?? ''} ${group.time}`,
       '',
       `Записался: ${who}`
