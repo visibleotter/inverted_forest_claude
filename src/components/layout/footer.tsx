@@ -71,12 +71,12 @@ export async function Footer() {
           </p>
           <ul className="space-y-0.5 text-sm sm:space-y-2">
             <li>
-              <Link href="/privacy" className="inline-block py-1.5 text-paper/80 hover:text-paper sm:py-0">
+              <Link href="/privacy" prefetch={false} className="inline-block py-1.5 text-paper/80 hover:text-paper sm:py-0">
                 {t('privacy')}
               </Link>
             </li>
             <li>
-              <Link href="/terms" className="inline-block py-1.5 text-paper/80 hover:text-paper sm:py-0">
+              <Link href="/terms" prefetch={false} className="inline-block py-1.5 text-paper/80 hover:text-paper sm:py-0">
                 {t('terms')}
               </Link>
             </li>

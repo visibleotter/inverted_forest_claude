@@ -55,7 +55,7 @@ export function SplitFaq({
             src={images[i % images.length]}
             alt=""
             fill
-            sizes="(min-width: 1024px) 50vw, 100vw"
+            sizes="(min-width: 1024px) 50vw, (min-width: 640px) 100vw, 82vw"
             draggable={false}
             className={cn(
               'object-cover transition-[opacity,transform,filter] duration-[1000ms] motion-reduce:duration-150',
