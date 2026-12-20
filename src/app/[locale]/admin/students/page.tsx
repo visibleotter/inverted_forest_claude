@@ -119,7 +119,7 @@ export default async function AdminEnrollmentsPage({
                 ? t('enrollments.planSubscription')
                 : t('enrollments.planFull'),
             dateFormat(row.paidThrough),
-            <div key="a" className="min-w-[11rem]">
+            <div key="a" className="md:min-w-[11rem]">
               <StatusBadge status={row.telegramAccessStatus} />
               <StudentBotLink
                 href={

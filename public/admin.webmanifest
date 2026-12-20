@@ -1,0 +1,18 @@
+{
+  "name": "Inverted Forest · Админка",
+  "short_name": "IF Админка",
+  "description": "Панель управления Inverted Forest",
+  "id": "/ru/admin",
+  "start_url": "/ru/admin",
+  "scope": "/ru/admin",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "ru",
+  "background_color": "#F0EFE3",
+  "theme_color": "#16281F",
+  "icons": [
+    { "src": "/admin-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/admin-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/admin-icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

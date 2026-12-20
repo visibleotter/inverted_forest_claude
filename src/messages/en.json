@@ -362,6 +362,14 @@
     "backHome": "Back home"
   },
   "admin": {
+    "pwa": {
+      "install": "Install on this device",
+      "menu": "Menu",
+      "close": "Close",
+      "iosTitle": "Installing on iPhone",
+      "iosStep1": "Open the admin in Safari and tap Share",
+      "iosStep2": "Choose Add to Home Screen, then Add"
+    },
     "title": "Admin Dashboard",
     "demoBanner": "Demo mode: no database connected, showing demonstration data. Configure Supabase in the environment settings.",
     "nav": {

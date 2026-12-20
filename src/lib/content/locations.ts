@@ -512,6 +512,7 @@ export const contentPlaces: ContentPlace[] = [
     sections: [
       { id: 'general', title: s('Общее', 'General'), keys: ['title', 'demoBanner'] },
       { id: 'nav', title: s('Боковое меню', 'Sidebar menu'), keys: ['nav.*'] },
+      { id: 'pwa', title: s('Меню на телефоне и установка', 'Phone menu and install'), keys: ['pwa.*'] },
       { id: 'dashboard', title: s('Сводка', 'Dashboard'), keys: ['dashboard.*'] },
       { id: 'table', title: s('Заголовки таблиц', 'Table headings'), keys: ['table.*'] },
       { id: 'status', title: s('Статусы', 'Statuses'), keys: ['status.*'] },
