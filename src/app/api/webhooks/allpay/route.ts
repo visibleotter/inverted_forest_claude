@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { grantAccess, revokeAccess } from '@/lib/access';
+import { siteConfig } from '@/lib/config';
 import { isDemoMode } from '@/lib/data';
 import { emit } from '@/lib/events';
 import { getCheckoutProvider } from '@/lib/payments';
@@ -325,6 +326,7 @@ export async function POST(request: NextRequest) {
       receipt_url: hook.receiptUrl,
       group_id: enrollment.group_id
     });
+    await tellOwnerPaid(enrollment.id as string, periodIndex, hook.amount, hook.currency, hook.payload);
   }
 
   // Grant last, and let a failure here become a non-200 so Allpay's retry
@@ -545,4 +547,66 @@ async function handleRefund(
   }
 
   return NextResponse.json({ ok: true, refunded: true });
+}
+
+/**
+ * The owner hears about every sign-up when it is made, before payment;
+ * this is the second message, when the money has arrived. Once per
+ * payment (the caller checks it is new), never for a retry. Best effort:
+ * a slow or failing Telegram must not fail the webhook.
+ */
+async function tellOwnerPaid(
+  enrollmentId: string,
+  periodIndex: number,
+  amount: number | null | undefined,
+  currency: string | null | undefined,
+  payload: unknown
+) {
+  try {
+    const db = createSupabaseAdminClient();
+    const { data } = await db
+      .from('enrollments')
+      .select(
+        'plan, group_id, participant_name, students(first_name, last_name), ' +
+          'courses(duration_months, course_translations(locale, title))'
+      )
+      .eq('id', enrollmentId)
+      .maybeSingle();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const row = data as any;
+    if (!row) return;
+
+    const who = `${row.students?.first_name ?? ''} ${row.students?.last_name ?? ''}`.trim();
+    const titles: { locale: string; title: string }[] = row.courses?.course_translations ?? [];
+    const title = titles.find((t) => t.locale === 'ru')?.title ?? titles[0]?.title ?? '';
+    const months = Number(row.courses?.duration_months ?? 0);
+    const what =
+      row.plan === 'subscription'
+        ? `подписка, списание ${periodIndex} из ${months}`
+        : row.plan === 'full'
+          ? 'весь курс'
+          : `месяц ${periodIndex} из ${months}`;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const test = Number((payload as any)?.test_mode) === 1;
+
+    const lines = [
+      `✅ Оплата получена${test ? ' (тестовый режим)' : ''}`,
+      `${title} · ${row.group_id}`,
+      '',
+      `Оплатил: ${who || '—'}`
+    ];
+    if (row.participant_name) lines.push(`Ученик: ${row.participant_name}`);
+    lines.push(
+      `${what} · ${amount ?? '?'} ${currency ?? 'ILS'}`,
+      '',
+      `${siteConfig.url}/ru/admin/groups/${row.group_id}`
+    );
+
+    await Promise.race([
+      alertAdmins(lines.join('\n')),
+      new Promise((resolve) => setTimeout(resolve, 4000))
+    ]);
+  } catch (error) {
+    console.error('[allpay] owner payment alert failed', error);
+  }
 }
