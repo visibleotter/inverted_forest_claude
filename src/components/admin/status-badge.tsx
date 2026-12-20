@@ -33,7 +33,7 @@ const variantByStatus: Record<
 export async function StatusBadge({ status }: { status: string }) {
   const t = await getTranslations('admin.status');
   return (
-    <Badge variant={variantByStatus[status] ?? 'default'}>
+    <Badge variant={variantByStatus[status] ?? 'default'} className="whitespace-nowrap">
       {t.has(status as never) ? t(status as never) : status}
     </Badge>
   );
