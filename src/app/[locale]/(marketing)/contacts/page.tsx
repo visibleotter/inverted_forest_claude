@@ -42,7 +42,7 @@ export default async function ContactsPage({
       <div className="mt-12 max-w-xl">
         <FadeIn>
           <Card className="h-full">
-            <CardContent className="flex h-full flex-col gap-4 p-8">
+            <CardContent className="flex h-full flex-col gap-4 p-5 sm:p-8">
               <div className="flex flex-col gap-3">
                 <a
                   href={siteConfig.whatsappUrl}
