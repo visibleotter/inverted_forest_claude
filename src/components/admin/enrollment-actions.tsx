@@ -69,7 +69,7 @@ export function EnrollmentActions({
     'w-full rounded-btn border border-border bg-background px-2 py-1 text-xs';
 
   return (
-    <div className="flex min-w-[200px] flex-col gap-1.5">
+    <div className="flex md:min-w-[200px] flex-col gap-1.5">
       <div className="flex flex-wrap gap-1.5">
         <button
           type="button"

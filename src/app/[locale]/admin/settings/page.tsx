@@ -64,7 +64,7 @@ export default async function AdminSettingsPage({
                   </span>
                 )}
               </span>
-              <Badge variant={item.configured ? 'success' : 'warning'}>
+              <Badge variant={item.configured ? 'success' : 'warning'} className="shrink-0 whitespace-nowrap">
                 {item.configured ? t('configured') : t('notConfigured')}
               </Badge>
             </div>

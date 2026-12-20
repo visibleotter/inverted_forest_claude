@@ -8,7 +8,14 @@ import { isDemoMode } from '@/lib/data';
  * anyone who is not already an admin, so a login page nested inside it
  * would bounce the very people it exists for.
  */
-export const metadata: Metadata = { robots: { index: false, follow: false } };
+// Part of the installed admin app: same manifest, so installing from the
+// login screen works too.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+  manifest: '/admin.webmanifest',
+  appleWebApp: { capable: true, title: 'IF Админка', statusBarStyle: 'default' },
+  icons: { apple: '/admin-icons/apple-touch-icon.png' }
+};
 
 export default function AdminLoginPage({
   params: { locale }

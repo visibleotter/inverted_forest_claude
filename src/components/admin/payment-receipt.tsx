@@ -62,7 +62,7 @@ export function PaymentReceipt({
 
   if (!editing && url) {
     return (
-      <div className="flex min-w-[180px] flex-col items-start gap-1">
+      <div className="flex md:min-w-[180px] flex-col items-start gap-1">
         <a
           href={url}
           target="_blank"
@@ -86,7 +86,7 @@ export function PaymentReceipt({
 
   return (
     <form
-      className="flex min-w-[240px] flex-col gap-1.5"
+      className="flex md:min-w-[240px] flex-col gap-1.5"
       onSubmit={(event) => {
         event.preventDefault();
         save(value);

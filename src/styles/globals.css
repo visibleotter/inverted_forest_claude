@@ -3,6 +3,16 @@
 @tailwind utilities;
 
 @layer base {
+  /* iPhone Safari zooms the whole page into any field whose text is under
+     16px, and does not zoom back out. On phones every field is 16px. */
+  @media (max-width: 767px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
   :root {
     /* Brand palette as raw triples, so grounds can mix them. */
     --c-paper: 240 239 227;

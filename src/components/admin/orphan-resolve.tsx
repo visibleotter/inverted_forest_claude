@@ -40,7 +40,7 @@ export function OrphanResolve({
     'rounded-btn border border-border px-2.5 py-1 text-xs transition-colors hover:border-accent hover:text-accent disabled:opacity-50';
 
   return (
-    <div className="flex min-w-[240px] flex-col gap-1.5">
+    <div className="flex md:min-w-[240px] flex-col gap-1.5">
       <select
         value={target}
         onChange={(event) => setTarget(event.target.value)}
