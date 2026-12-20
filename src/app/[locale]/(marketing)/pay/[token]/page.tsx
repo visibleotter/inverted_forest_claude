@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { buttonVariants } from '@/components/ui/button';
 import { siteConfig } from '@/lib/config';
-import { openPaymentForPeriod, readPayToken } from '@/lib/payments/next-period';
+import { openPaymentForPeriod, peekPeriod, readPayToken } from '@/lib/payments/next-period';
 import { formatDate } from '@/lib/utils';
 
 /**
@@ -37,6 +37,23 @@ export default async function PayPage({
     return <Message title={t('invalidTitle')} text={t('invalidText')} contact={t('contact')} />;
   }
 
+  // Back from Allpay. The webhook may not have landed yet, and the month's
+  // link is still "open" in our table, so asking openPaymentForPeriod would
+  // send the payer straight back to Allpay. Only read here.
+  if (searchParams?.done) {
+    const peek = await peekPeriod(target.enrollmentId, target.period, lang);
+    if (peek.paid) {
+      return (
+        <Message
+          title={t('paidTitle')}
+          text={t('paidText', { month: target.period, course: peek.courseTitle })}
+          extra={peek.paidThrough ? t('paidUntil', { date: formatDate(peek.paidThrough, lang) }) : null}
+        />
+      );
+    }
+    return <Message title={t('doneTitle')} text={t('doneText')} />;
+  }
+
   const outcome = await openPaymentForPeriod(target.enrollmentId, target.period, lang);
 
   if (outcome.kind === 'checkout') redirect(outcome.url);
@@ -51,10 +68,6 @@ export default async function PayPage({
         extra={outcome.paidThrough ? t('paidUntil', { date: formatDate(outcome.paidThrough, lang) }) : null}
       />
     );
-  }
-
-  if (searchParams?.done) {
-    return <Message title={t('doneTitle')} text={t('doneText')} />;
   }
 
   if (outcome.kind === 'busy') {

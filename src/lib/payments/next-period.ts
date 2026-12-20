@@ -140,6 +140,21 @@ async function isPeriodPaid(enrollmentId: string, period: number): Promise<boole
 }
 
 /**
+ * Read-only: is this month paid, as far as we know yet? For the page the
+ * payer comes back to from Allpay, which must not open or cancel links.
+ */
+export async function peekPeriod(
+  enrollmentId: string,
+  period: number,
+  locale: string
+): Promise<{ paid: boolean; paidThrough: string | null; courseTitle: string }> {
+  const enrollment = await loadEnrollment(enrollmentId);
+  const courseTitle = enrollment ? titleOf(enrollment, locale) : '';
+  const paid = enrollment ? await isPeriodPaid(enrollmentId, period) : false;
+  return { paid, paidThrough: enrollment?.paid_through ?? null, courseTitle };
+}
+
+/**
  * What a student who opened the link for `period` should get. Safe to call
  * any number of times, including by link-preview robots: it never creates
  * a second live link for the same month.

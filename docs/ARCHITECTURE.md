@@ -97,8 +97,8 @@ is additive work behind the same interface.
    form. For a children's or teens' group it also asks who is attending:
    the `students` row is the paying parent, and the child's name lives on
    the enrollment. Two siblings from one address are two enrollments.
-2. The payer chooses **monthly** (one payment per month, any method Allpay
-   offers) or a **subscription for the whole course** (card only, the
+2. The payer chooses **monthly** (one payment per month, card, Bit, Google Pay or
+   Apple Pay) or a **subscription for the whole course** (card only, the
    monthly price less 15%). Until 2026-12 the second option was "the whole
    course up front"; enrollments with plan `full` are still read correctly.
 3. Server action `submitRegistration` re-validates, refuses full groups,
