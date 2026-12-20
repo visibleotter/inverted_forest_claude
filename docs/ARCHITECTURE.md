@@ -97,15 +97,18 @@ is additive work behind the same interface.
    form. For a children's or teens' group it also asks who is attending:
    the `students` row is the paying parent, and the child's name lives on
    the enrollment. Two siblings from one address are two enrollments.
-2. The payer chooses **monthly** or **the whole course up front**.
+2. The payer chooses **monthly** (one payment per month, card, Bit, Google Pay or
+   Apple Pay) or a **subscription for the whole course** (card only, the
+   monthly price less 15%). Until 2026-12 the second option was "the whole
+   course up front"; enrollments with plan `full` are still read correctly.
 3. Server action `submitRegistration` re-validates, refuses full groups,
    upserts the student and creates (or reuses) a `pending_payment`
    enrollment. Reuse matters: someone who abandoned checkout an hour ago
    and came back used to collide with the uniqueness index and see a bare
    error.
 4. `AllpayProvider.createCheckout` mints a payment whose **`order_id` is the
-   enrollment's own uuid**, with `add_field_1` carrying the group id. A
-   monthly plan sends `subscription: {end_type: 3, end_n: duration_months}`,
+   enrollment's own uuid**, with `add_field_1` carrying the group id. The
+   subscription plan sends `subscription: {end_type: 3, end_n: duration_months}`,
    so Allpay stops charging when the course ends without anyone remembering
    to switch it off. The payer is redirected to the returned `payment_url`.
    With no Allpay credentials configured the group's hand-made link is used
@@ -134,6 +137,29 @@ is additive work behind the same interface.
    that user id nobody can ever be removed from a channel again, which is
    why `allowed_updates` names `chat_member` explicitly — Telegram does not
    send it by default.
+
+### Months paid one at a time (plan `monthly`)
+
+Month 1 is paid at registration under the enrollment's order id. For every
+later month the daily sweep sends the student a link by the bot five days
+before, the day before and on the last paid day (`sendNextPeriodLinks`).
+The link is `/{locale}/pay/{token}` on this site — an HMAC-signed
+enrollment and month — never Allpay's own address, so the Telegram link and
+a later email link for the same month cannot become two payments:
+
+- `openPaymentForPeriod` (`src/lib/payments/next-period.ts`) shows "already
+  paid" for a paid month, otherwise sends the student to the month's one
+  Allpay payment. `payment_requests` holds it, with a partial unique index
+  allowing one live (open or paid) link per enrollment and month.
+- Each month's Allpay order id is `<enrollment order id>-p<month>-a<attempt>`.
+  A link lives three days; an expired one is cancelled at Allpay
+  (`cancelpayment`) before the next attempt is created.
+- The webhook reads the month from the order id. A second payment for a
+  month already paid is recorded, does not extend access and is reported
+  to the admins for a refund.
+- A month not paid by the end of the paid period puts the enrollment past
+  due with the usual grace (`markMonthlyPastDue`); the notice and the email
+  carry the link again.
 
 `grantAccess` / `revokeAccess` in `src/lib/access.ts` are the only code that
 talks to Telegram. The payment webhook, the admin buttons and the bot's

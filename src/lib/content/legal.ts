@@ -373,6 +373,17 @@ export const termsAndConditions: LegalDocument = {
         {
           ru: 'Цены не включают какие-либо дополнительные или иные расходы, которые могут применяться.',
           en: 'The prices do not include any additional or other expenses that may apply.'
+        },
+        // ADAPTED (2026-12-19): the two ways to pay, and what the
+        // subscription authorises. Needs counsel's look before it goes live;
+        // see docs/LEGAL-REVIEW.md, C2.
+        {
+          ru: 'Курс можно оплачивать двумя способами. Помесячно: каждый месяц оплачивается отдельным платежом; ссылку на оплату следующего месяца мы присылаем через Telegram-бота, автоматически ничего не списывается. Подпиской на весь курс: оформляя её, вы соглашаетесь на автоматическое списание указанной ежемесячной суммы с вашей банковской карты один раз в месяц в течение всего курса; подписка заканчивается сама после последнего платежа.',
+          en: 'A course can be paid for in two ways. Monthly: each month is paid as a separate payment; we send the link for the next month through our Telegram bot, and nothing is charged automatically. By subscription for the whole course: by taking it out, you agree that the stated monthly amount will be charged to your bank card automatically once a month for the length of the course; the subscription ends by itself after the last payment.'
+        },
+        {
+          ru: 'Вы можете в любой момент отказаться от будущих списаний по подписке, направив письменное уведомление на {email}. Уже оплаченный период остаётся доступным до его окончания; возврат средств регулируется разделом «Отмена и возврат средств».',
+          en: 'You may stop future subscription charges at any time by sending a written notice to {email}. A period already paid remains available until it ends; refunds are governed by the Cancellation and Refund Policy section.'
         }
       ]
     },

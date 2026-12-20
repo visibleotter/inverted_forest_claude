@@ -125,7 +125,7 @@ export function EnrollmentActions({
           {t('manualPayment')}
         </button>
 
-        {plan === 'monthly' && subscriptionCancellable && (
+        {plan === 'subscription' && subscriptionCancellable && (
           <button
             type="button"
             className={button}

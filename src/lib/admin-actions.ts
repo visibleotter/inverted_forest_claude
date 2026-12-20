@@ -16,6 +16,7 @@ import { isMissingColumn } from './data/supabase-provider';
 import { sendInviteEmail } from './email/notify';
 import { emit } from './events';
 import { getCheckoutProvider } from './payments';
+import { lastPaidPeriod } from './payments/next-period';
 import { getNumericSettings } from './settings';
 import { createSupabaseAdminClient } from './supabase/server';
 import {
@@ -410,6 +411,17 @@ export async function adminRecordManualPayment(input: {
   const { enrollmentId, amount, currency, reference } = parsed.data;
 
   const db = createSupabaseAdminClient();
+  const { data: planRow } = await db
+    .from('enrollments')
+    .select('plan')
+    .eq('id', enrollmentId)
+    .maybeSingle();
+  // Paying month by month, a payment by hand is the next month: recording
+  // it as such stops the bot sending that month's link, and closes any
+  // Allpay link already sent for it so it cannot be paid twice.
+  const monthPaid =
+    planRow?.plan === 'monthly' ? (await lastPaidPeriod(enrollmentId)) + 1 : null;
+
   const { error } = await db.from('payments').insert({
     enrollment_id: enrollmentId,
     provider: 'manual',
@@ -417,8 +429,26 @@ export async function adminRecordManualPayment(input: {
     currency: currency.toUpperCase(),
     status: 'succeeded',
     external_id: `manual:${reference}`,
-    period_index: null
+    period_index: monthPaid
   });
+
+  if (monthPaid && !error) {
+    const { data: open } = await db
+      .from('payment_requests')
+      .select('id, order_id')
+      .eq('enrollment_id', enrollmentId)
+      .eq('period_index', monthPaid)
+      .eq('status', 'open');
+    const provider = getCheckoutProvider();
+    for (const row of open ?? []) {
+      try {
+        if (provider) await provider.cancelPayment(row.order_id as string);
+      } catch (cancelError) {
+        console.warn(`[admin] could not cancel ${row.order_id}`, cancelError);
+      }
+      await db.from('payment_requests').update({ status: 'cancelled' }).eq('id', row.id);
+    }
+  }
 
   if (error && error.code !== '23505') {
     return { ok: false, error: error.message };
@@ -439,7 +469,7 @@ export async function adminRecordManualPayment(input: {
       ? (current.paid_through as string)
       : today;
   const extended =
-    current?.plan === 'monthly' && error?.code !== '23505'
+    (current?.plan === 'monthly' || current?.plan === 'subscription') && error?.code !== '23505'
       ? { paid_through: plusOneMonth(from) }
       : {};
 

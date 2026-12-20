@@ -16,6 +16,7 @@ import type {
  *   paymentstatus       what happened to one order
  *   subscriptionstatus  the charge history of a subscription
  *   cancelsubscription  stop future charges
+ *   cancelpayment       close an unpaid link (v16)
  *   refund              full or partial
  *
  * Two things about this integration are worth stating plainly:
@@ -269,10 +270,15 @@ export class AllpayProvider implements CheckoutProvider {
       webhook_url: request.webhookUrl,
       success_url: request.successUrl,
       ...(request.backlinkUrl ? { backlink_url: request.backlinkUrl } : {}),
-      lang: request.locale.toUpperCase()
+      lang: request.locale.toUpperCase(),
+      ...(request.expiresAt
+        ? { expire: Math.floor(request.expiresAt.getTime() / 1000) }
+        : {})
     };
 
-    if (request.plan === 'monthly' && request.installments > 1) {
+    // Only the subscription plan is a subscription. A month paid on its own
+    // is an ordinary payment, which is what lets Bit and the wallets in.
+    if (request.plan === 'subscription' && request.installments > 1) {
       // start_type 1 = charge now; end_type 3 = stop after N charges.
       // A course has a fixed length, so the subscription ends itself —
       // nobody has to remember to switch it off.
@@ -347,6 +353,22 @@ export class AllpayProvider implements CheckoutProvider {
 
   async cancelSubscription(orderId: string): Promise<void> {
     await this.call('cancelsubscription', { order_id: orderId });
+  }
+
+  async cancelPayment(orderId: string): Promise<'cancelled' | 'paid' | 'busy'> {
+    try {
+      await this.call('cancelpayment', { order_id: orderId });
+      return 'cancelled';
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      // 15: already paid. 27: the payer is mid-payment (3-D Secure, Bit, a
+      // wallet). 6: no such order, which for our purposes is as good as
+      // cancelled — nobody can pay it.
+      if (/ error 15:/.test(message)) return 'paid';
+      if (/ error 27:/.test(message)) return 'busy';
+      if (/ error 6:/.test(message)) return 'cancelled';
+      throw error;
+    }
   }
 
   async refund(orderId: string, amount?: number): Promise<void> {

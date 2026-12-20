@@ -70,7 +70,7 @@
     "how1Title": "Choose a course and a group",
     "how1Text": "Each course runs 2–3 months in several groups — pick the day and time that suit you.",
     "how2Title": "Register and pay",
-    "how2Text": "Monthly, or the whole course at once at a discount — on a secure payment page. No hidden fees.",
+    "how2Text": "Monthly (by card, Bit, Google Pay or Apple Pay) or a subscription for the whole course at a discount — on a secure payment page. No hidden fees.",
     "how3Title": "Get Telegram access",
     "how3Text": "Right after payment you automatically receive a personal invite to your group's private channel.",
     "how4Title": "Learn live",
@@ -90,7 +90,7 @@
   },
   "courses": {
     "title": "Our Courses",
-    "intro": "Thoughtfully designed courses in history, philosophy and mythology. Live classes in small groups; pay monthly or for the whole course.",
+    "intro": "Thoughtfully designed courses in history, philosophy and mythology. Live classes in small groups; pay monthly or subscribe to the whole course at a discount.",
     "viewCourse": "Contents",
     "enroll": "Enrol",
     "close": "Close",
@@ -156,7 +156,7 @@
     "chooseGroup": "Choose a group",
     "groupSizeShort": "Up to {capacity} per group",
     "onceAWeek": "Once a week, 60–90 minutes",
-    "fullDiscount": "{percent}% off when you pay for the whole course at once"
+    "fullDiscount": "{percent}% off with a subscription for the whole course"
   },
   "schedule": {
     "group": "Group",
@@ -229,9 +229,9 @@
     "afterPayment2": "In the channel: the class link before each session, and notice of any reschedules",
     "planTitle": "How would you like to pay",
     "planMonthly": "Monthly",
-    "planMonthlyNote": "Charged once a month, {months} times, by bank card only. You enter the card once; the subscription ends with the course.",
-    "planFull": "The whole course at once",
-    "planFullNote": "One payment for all {months} months — {percent}% less than paying monthly. Pay by card, Bit, Google Pay or Apple Pay.",
+    "planMonthlyNote": "One payment each month: card, Bit, Google Pay or Apple Pay. Our bot sends you the link for the next month on Telegram a few days before it starts.",
+    "planSubscription": "Subscription for the whole course",
+    "planSubscriptionNote": "Enter your card once; the payment is then charged automatically once a month, {months} times, and the subscription ends with the course. {percent}% less, bank card only.",
     "participantTitle": "Who is attending",
     "participantName": "Student's full name",
     "participantNameHint": "Filled in by the adult who pays. We send the channel invite to them on Telegram.",
@@ -280,7 +280,7 @@
       },
       {
         "q": "How does payment work?",
-        "a": "You can pay monthly or for the whole course at once.\n\n**Monthly** — charged once a month, by bank card only. You enter the card once, and the subscription ends by itself with the course.\n\n**Whole course** — one payment at a discount, by card, Bit, Google Pay or Apple Pay.\n\nPayment is made on the secure page of our payment provider, Allpay — we never receive or store your card details. Cancellation terms are in our [Terms and Conditions](/terms#refund)."
+        "a": "There are two ways.\n\n**Monthly** — one payment each month: card, Bit, Google Pay or Apple Pay. Our bot sends you the link for the next month on Telegram a few days before it starts. If you have already paid that month, opening the link again simply shows that it is paid.\n\n**Subscription for the whole course** — 15% less. Enter your card once; the payment is charged automatically once a month and the subscription ends with the course. Bank card only.\n\nPayment is taken on the secure page of our payment provider, Allpay — we never receive or store your card details. Cancellation terms are in the [Terms of Use](/terms#refund)."
       },
       {
         "q": "How do I get access to the group's Telegram channel?",
@@ -504,6 +504,7 @@
       "plan": "Billing",
       "planMonthly": "monthly",
       "planFull": "in full",
+      "planSubscription": "subscription",
       "paidThrough": "Paid through",
       "access": "Telegram",
       "orphansTitle": "Payments with no enrollment",
@@ -709,6 +710,21 @@
     "contact": "Contact us",
     "viaBot": "Get the link in Telegram",
     "viaBotPending": "If you have already paid, press the button below — the bot will check the payment itself and send you the channel link."
+  },
+  "pay": {
+    "paidTitle": "This month is already paid",
+    "paidText": "Month {month} of «{course}» is paid. Nothing else is needed.",
+    "paidUntil": "You have access to the group channel until {date}.",
+    "doneTitle": "Thank you, payment received",
+    "doneText": "As soon as Allpay confirms the payment, our bot will message you on Telegram. It usually takes a minute.",
+    "busyTitle": "This month is being paid right now",
+    "busyText": "It looks like this payment is in progress. Wait a couple of minutes and open the link again.",
+    "busyButton": "Open the payment page",
+    "unavailableTitle": "We couldn't open the payment",
+    "unavailableText": "Please try again in a few minutes. If it still doesn't work, write to us and we'll send you the link ourselves.",
+    "invalidTitle": "This link doesn't work",
+    "invalidText": "This payment link is out of date or mistyped. Write to us and we'll send a new one.",
+    "contact": "Write to us on Telegram"
   },
   "adminLogin": {
     "title": "Admin sign-in",

@@ -28,7 +28,7 @@ const registrationSchema = z.object({
   agreement: z.literal('on'),
   locale: z.enum(['ru', 'en']),
   // Monthly is the default so a form that omits the field still works.
-  plan: z.enum(['monthly', 'full']).default('monthly'),
+  plan: z.enum(['monthly', 'subscription']).default('monthly'),
   // Present only for children's and teens' groups, where the person who
   // pays is not the person who attends.
   participantName: z.string().trim().max(200).optional().or(z.literal('')),
@@ -183,7 +183,7 @@ export async function submitRegistration(
     lines.push(
       `Telegram: ${input.telegramContact || '—'}`,
       `Email: ${input.email}${input.phone ? ` · Телефон: ${input.phone}` : ''}`,
-      `Оплата: ${input.plan === 'full' ? 'весь курс сразу' : 'помесячно'}`,
+      `Оплата: ${input.plan === 'subscription' ? 'подписка на весь курс −15%' : 'помесячно'}`,
       '',
       `${siteConfig.url}/ru/admin/groups/${group.id}`
     );

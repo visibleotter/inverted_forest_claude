@@ -11,7 +11,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { FULL_PAYMENT_DISCOUNT_PERCENT } from '@/lib/pricing';
+import { SUBSCRIPTION_DISCOUNT_PERCENT } from '@/lib/pricing';
 import { Link } from '@/i18n/navigation';
 import { AccordionItem } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
@@ -319,7 +319,7 @@ export default async function CoursePage({ params: { locale, slug } }: Props) {
                   {formatPrice(course.monthlyPrice, course.currency, l)}
                 </span>{' '}
                 {tCourses('perMonth')}.{' '}
-                {t('fullDiscount', { percent: FULL_PAYMENT_DISCOUNT_PERCENT })}.
+                {t('fullDiscount', { percent: SUBSCRIPTION_DISCOUNT_PERCENT })}.
               </p>
             </FadeIn>
           </Block>
@@ -343,7 +343,7 @@ export default async function CoursePage({ params: { locale, slug } }: Props) {
                 <ul className="space-y-2 border-t border-border pt-4 text-sm text-muted-foreground">
                   <li>{tCourses('months', { count: course.durationMonths })}</li>
                   <li className="font-medium text-accent">
-                    {t('fullDiscount', { percent: FULL_PAYMENT_DISCOUNT_PERCENT })}
+                    {t('fullDiscount', { percent: SUBSCRIPTION_DISCOUNT_PERCENT })}
                   </li>
                   {capacity && <li>{t('groupSizeShort', { capacity })}</li>}
                   <li>{t('onceAWeek')}</li>

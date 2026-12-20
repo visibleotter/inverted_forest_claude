@@ -35,8 +35,23 @@ export type EnrollmentStatus =
 export type PaymentProvider = 'paypal' | 'allpay' | 'manual';
 export type PaymentStatus = 'pending' | 'succeeded' | 'failed' | 'refunded';
 
-/** How the course is paid for: monthly subscription or one sum up front. */
-export type EnrollmentPlan = 'monthly' | 'full';
+/**
+ * How the course is paid for.
+ *
+ *  * `monthly`      — one payment per month, any method; the bot sends the
+ *                     link for each next month (from 2026-12).
+ *  * `subscription` — an Allpay subscription for the whole course at the
+ *                     discounted monthly price, card only.
+ *  * `full`         — the whole course in one payment. No longer offered;
+ *                     old enrollments may still carry it.
+ *
+ * Before 2026-12, `monthly` meant the Allpay subscription; migration 0011
+ * moves those enrollments to `subscription`.
+ */
+export type EnrollmentPlan = 'monthly' | 'subscription' | 'full';
+
+/** The plans a new registration may choose. */
+export type RegistrationPlan = 'monthly' | 'subscription';
 
 export type SubscriptionStatus =
   | 'none'
@@ -307,7 +322,7 @@ export interface RegistrationInput {
   /** Set only when the participant is not the payer (children's groups). */
   participantName?: string;
   participantBirthYear?: number;
-  plan: EnrollmentPlan;
+  plan: RegistrationPlan;
 }
 
 export interface RegistrationResult {

@@ -3,6 +3,7 @@ import { grantAccess, revokeAccess } from '@/lib/access';
 import { isDemoMode } from '@/lib/data';
 import { emit } from '@/lib/events';
 import { getCheckoutProvider } from '@/lib/payments';
+import { periodFromOrderId } from '@/lib/payments/next-period';
 import { clientIpFrom, maskEmail, rateLimit } from '@/lib/security';
 import { getNumericSettings } from '@/lib/settings';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
@@ -101,14 +102,25 @@ export async function POST(request: NextRequest) {
   }
 
   const db = createSupabaseAdminClient();
+  const selectEnrollment =
+    'id, status, plan, group_id, course_id, paid_through, telegram_access_status';
 
-  const { data: enrollment } = await db
+  // A month paid on its own (plan 'monthly', month 2 onwards) carries its
+  // own order id, `<enrollment order id>-p<month>-a<attempt>`. Everything
+  // else carries the enrollment's order id itself.
+  const monthOrder = periodFromOrderId(hook.orderId);
+  let { data: enrollment } = await db
     .from('enrollments')
-    .select(
-      'id, status, plan, group_id, course_id, paid_through, telegram_access_status'
-    )
+    .select(selectEnrollment)
     .eq('order_id', hook.orderId)
     .maybeSingle();
+  if (!enrollment && monthOrder) {
+    ({ data: enrollment } = await db
+      .from('enrollments')
+      .select(selectEnrollment)
+      .eq('order_id', monthOrder.baseOrderId)
+      .maybeSingle());
+  }
 
   // A payment we cannot attach to anyone. Shared link, stale link, manual
   // charge — it happens, and the wrong answer is to guess from the payer's
@@ -136,6 +148,9 @@ export async function POST(request: NextRequest) {
   }
 
   if (hook.state === 'refunded' || hook.state === 'partially_refunded') {
+    if (monthOrder) {
+      return handleMonthRefund(enrollment.id as string, hook.orderId, monthOrder.period, hook.state);
+    }
     return handleRefund(enrollment.id as string, hook.orderId, hook.state);
   }
 
@@ -167,14 +182,57 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, unconfirmed: true });
   }
 
-  const periodIndex = await resolvePeriodIndex(
-    provider,
-    hook.orderId,
-    enrollment.plan as string
-  );
+  const periodIndex = monthOrder
+    ? monthOrder.period
+    : await resolvePeriodIndex(provider, hook.orderId, enrollment.plan as string);
   // The period suffix is what stops month two from looking like a retry of
   // month one — the two deliveries can otherwise be identical.
   const externalId = `${hook.orderId}#${periodIndex}`;
+
+  // A second payment for a month that is already paid — the student paid
+  // the Telegram link and then an email link, say, before either page could
+  // tell them. The links are built so this should not happen; if it does,
+  // the money is recorded, access is not extended twice, and an admin is
+  // told so the second payment can be refunded.
+  if (enrollment.plan === 'monthly') {
+    const { data: earlier } = await db
+      .from('payments')
+      .select('external_id')
+      .eq('enrollment_id', enrollment.id)
+      .eq('status', 'succeeded')
+      .eq('period_index', periodIndex)
+      .neq('external_id', externalId)
+      .limit(1);
+    if (earlier && earlier.length > 0) {
+      const { error: dupError } = await db.from('payments').insert({
+        enrollment_id: enrollment.id,
+        provider: 'allpay',
+        amount: hook.amount ?? 0,
+        currency: hook.currency ?? 'ILS',
+        status: 'succeeded',
+        external_id: externalId,
+        period_index: periodIndex,
+        receipt_url: hook.receiptUrl,
+        raw: hook.payload
+      });
+      if (!dupError) {
+        await db.from('automation_logs').insert({
+          source: 'allpay',
+          event: 'payment.duplicate_period',
+          status: 'error',
+          detail: `enrollment ${enrollment.id} · month ${periodIndex} · order ${hook.orderId}`
+        });
+        await alertAdmins(
+          `⚠️ Second payment for a month that was already paid.\n` +
+            `Enrollment ${enrollment.id}, month ${periodIndex}, order ${hook.orderId}, ${hook.amount} ${hook.currency ?? ''}.\n` +
+            `Access was not extended. Refund this order in Allpay or from the admin page.`
+        );
+      } else if (dupError.code !== '23505') {
+        return NextResponse.json({ error: dupError.message }, { status: 500 });
+      }
+      return NextResponse.json({ ok: true, duplicatePeriod: true });
+    }
+  }
 
   const { error: insertError } = await db.from('payments').insert({
     enrollment_id: enrollment.id,
@@ -194,6 +252,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: insertError.message }, { status: 500 });
   }
 
+  if (monthOrder) {
+    // The month's link is now spent: the pay page says "already paid" and
+    // the reminders stop.
+    await db
+      .from('payment_requests')
+      .update({ status: 'paid', paid_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq('order_id', hook.orderId)
+      .neq('status', 'paid');
+  }
+
   const paidThrough = await computePaidThrough(
     enrollment.id as string,
     enrollment.group_id as string,
@@ -208,7 +276,7 @@ export async function POST(request: NextRequest) {
     .from('enrollments')
     .update({
       status: 'active',
-      subscription_status: enrollment.plan === 'monthly' ? 'active' : 'none',
+      subscription_status: enrollment.plan === 'subscription' ? 'active' : 'none',
       paid_through: paidThrough,
       grace_until: null,
       pending_expires_at: null
@@ -318,7 +386,9 @@ async function resolvePeriodIndex(
   orderId: string,
   plan: string
 ): Promise<number> {
-  if (plan !== 'monthly') return 1;
+  // Only a subscription has several charges under one order id. A month
+  // paid on its own is identified by its order id before we get here.
+  if (plan !== 'subscription') return 1;
 
   try {
     const subscription = await provider.getSubscriptionStatus(orderId);
@@ -401,6 +471,39 @@ async function computePaidThrough(
   }
 
   return addMonths(start, periodIndex);
+}
+
+/**
+ * A refund of one month paid on its own. Usually the second payment for a
+ * month already paid, refunded by an admin; it ends nothing, so access is
+ * left alone and the admins are told.
+ */
+async function handleMonthRefund(
+  enrollmentId: string,
+  orderId: string,
+  period: number,
+  state: 'refunded' | 'partially_refunded'
+) {
+  const db = createSupabaseAdminClient();
+
+  if (state === 'refunded') {
+    await db
+      .from('payments')
+      .update({ status: 'refunded' })
+      .eq('enrollment_id', enrollmentId)
+      .like('external_id', `${orderId}#%`);
+    await db
+      .from('payment_requests')
+      .update({ status: 'refunded', updated_at: new Date().toISOString() })
+      .eq('order_id', orderId);
+  }
+
+  await emit('payment.refunded', enrollmentId, { order_id: orderId, state, period_index: period });
+  await alertAdmins(
+    `ℹ️ ${state === 'refunded' ? 'Refund' : 'Partial refund'} of month ${period} (${orderId}). Access left as it is; check the student's paid-through date.`
+  );
+
+  return NextResponse.json({ ok: true, refunded: true });
 }
 
 async function handleRefund(
