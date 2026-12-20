@@ -15,13 +15,39 @@ import { cn } from '@/lib/utils';
  *    (`beforeinstallprompt`), and the button opens it.
  *  * iPhone and iPad: there is no prompt to open. The button explains the
  *    two taps in Safari instead.
- *  * Already running as the installed app, or a browser that can do
- *    neither: no button at all.
+ *  * Any other phone (Android without the prompt yet, or a browser
+ *    inside another app): the button explains the menu route instead.
+ *  * Already running as the installed app, or a desktop browser that
+ *    offers no prompt: no button at all.
+ *
+ * The prompt fires once, early, and on a phone the button lives in a
+ * drawer that is only built when opened. So the event is caught here at
+ * module load and kept for whichever button asks for it later.
  */
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+let deferredPrompt: InstallPromptEvent | null = null;
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((listener) => listener());
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredPrompt = event as InstallPromptEvent;
+    notify();
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    notify();
+  });
+}
+
+function isPhone(): boolean {
+  return /Android|Mobi/i.test(navigator.userAgent) || window.matchMedia('(pointer: coarse)').matches;
 }
 
 function isStandalone(): boolean {
@@ -51,37 +77,33 @@ export function AdminServiceWorker() {
 export function InstallAppButton({ className }: { className?: string }) {
   const t = useTranslations('admin.pwa');
   const [prompt, setPrompt] = useState<InstallPromptEvent | null>(null);
-  const [ios, setIos] = useState(false);
+  const [platform, setPlatform] = useState<'ios' | 'phone' | 'desktop'>('desktop');
   const [installed, setInstalled] = useState(true);
   const [showHelp, setShowHelp] = useState(false);
 
   useEffect(() => {
     setInstalled(isStandalone());
-    setIos(isIos());
-    const onPrompt = (event: Event) => {
-      event.preventDefault();
-      setPrompt(event as InstallPromptEvent);
+    setPlatform(isIos() ? 'ios' : isPhone() ? 'phone' : 'desktop');
+    const sync = () => {
+      setPrompt(deferredPrompt);
+      if (!deferredPrompt && isStandalone()) setInstalled(true);
     };
-    const onInstalled = () => {
-      setInstalled(true);
-      setPrompt(null);
-    };
-    window.addEventListener('beforeinstallprompt', onPrompt);
-    window.addEventListener('appinstalled', onInstalled);
+    sync();
+    listeners.add(sync);
     return () => {
-      window.removeEventListener('beforeinstallprompt', onPrompt);
-      window.removeEventListener('appinstalled', onInstalled);
+      listeners.delete(sync);
     };
   }, []);
 
-  if (installed || (!prompt && !ios)) return null;
+  if (installed || (!prompt && platform === 'desktop')) return null;
 
   async function install() {
     if (prompt) {
       await prompt.prompt();
       const choice = await prompt.userChoice;
       if (choice.outcome === 'accepted') setInstalled(true);
-      setPrompt(null);
+      deferredPrompt = null;
+      notify();
       return;
     }
     setShowHelp((open) => !open);
@@ -110,14 +132,26 @@ export function InstallAppButton({ className }: { className?: string }) {
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
-          <p className="font-medium">{t('iosTitle')}</p>
-          <ol className={cn('mt-1.5 list-decimal space-y-1 pl-5 text-muted-foreground')}>
-            <li>
-              {t('iosStep1')}{' '}
-              <Share className="inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
-            </li>
-            <li>{t('iosStep2')}</li>
-          </ol>
+          {platform === 'ios' ? (
+            <>
+              <p className="font-medium">{t('iosTitle')}</p>
+              <ol className={cn('mt-1.5 list-decimal space-y-1 pl-5 text-muted-foreground')}>
+                <li>
+                  {t('iosStep1')}{' '}
+                  <Share className="inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
+                </li>
+                <li>{t('iosStep2')}</li>
+              </ol>
+            </>
+          ) : (
+            <>
+              <p className="font-medium">{t('androidTitle')}</p>
+              <ol className={cn('mt-1.5 list-decimal space-y-1 pl-5 text-muted-foreground')}>
+                <li>{t('androidStep1')}</li>
+                <li>{t('androidStep2')}</li>
+              </ol>
+            </>
+          )}
         </div>
       )}
     </div>

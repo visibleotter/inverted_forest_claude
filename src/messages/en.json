@@ -368,7 +368,10 @@
       "close": "Close",
       "iosTitle": "Installing on iPhone",
       "iosStep1": "Open the admin in Safari and tap Share",
-      "iosStep2": "Choose Add to Home Screen, then Add"
+      "iosStep2": "Choose Add to Home Screen, then Add",
+      "androidTitle": "Installing on Android",
+      "androidStep1": "Open the admin in Chrome and tap ⋮ in the top right corner",
+      "androidStep2": "Choose Install app or Add to Home screen"
     },
     "title": "Admin Dashboard",
     "demoBanner": "Demo mode: no database connected, showing demonstration data. Configure Supabase in the environment settings.",
