@@ -11,7 +11,7 @@ export function ManageCookiesLink() {
     <button
       type="button"
       onClick={openCookieSettings}
-      className="text-paper/80 transition-colors hover:text-paper"
+      className="inline-block py-1.5 text-paper/80 transition-colors hover:text-paper sm:py-0"
     >
       {t('manage')}
     </button>

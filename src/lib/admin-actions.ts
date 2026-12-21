@@ -4,6 +4,9 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { grantAccess, revokeAccess } from './access';
 import { checkAdminAccess } from './auth';
+import { showsHistory } from './chat-handoff';
+import { realignCoverage, recountSeats } from './cohort-sync';
+import { datesApart } from './cohorts';
 import {
   flattenMessages,
   invalidateMessagesCache,
@@ -18,8 +21,9 @@ import { emit } from './events';
 import { getCheckoutProvider } from './payments';
 import { lastPaidPeriod } from './payments/next-period';
 import { getNumericSettings } from './settings';
-import { createSupabaseAdminClient } from './supabase/server';
+import { createSupabaseAdminClient, createSupabaseFreshClient } from './supabase/server';
 import {
+  getChat,
   getWebhookInfo,
   isTelegramConfigured,
   revokeChatInviteLink,
@@ -337,7 +341,7 @@ export async function adminMoveGroup(
   const db = createSupabaseAdminClient();
   const { data: target } = await db
     .from('study_groups')
-    .select('id, course_id')
+    .select('id, course_id, start_date, start_date_confirmed')
     .eq('id', targetGroupId)
     .maybeSingle();
   if (!target) return { ok: false, error: 'unknown_group' };
@@ -358,6 +362,12 @@ export async function adminMoveGroup(
     return { ok: true, message: 'unchanged' };
   }
 
+  const { data: origin } = await db
+    .from('study_groups')
+    .select('start_date, start_date_confirmed')
+    .eq('id', enrollment.group_id)
+    .maybeSingle();
+
   await revokeAccess(enrollmentId, 'moved_group');
 
   await db
@@ -368,6 +378,25 @@ export async function adminMoveGroup(
       telegram_user_id: null
     })
     .eq('id', enrollmentId);
+  await recountSeats([enrollment.group_id as string, targetGroupId]);
+
+  // Moved to an intake that has not begun: the paid months go with them
+  // and start when it does. While its date is open nobody is billed, and
+  // confirming it moves the period then.
+  const today = new Date().toISOString().slice(0, 10);
+  if (origin && target.start_date_confirmed && (target.start_date as string) > today) {
+    await realignCoverage(
+      targetGroupId,
+      {
+        startDate: origin.start_date as string,
+        confirmed: origin.start_date_confirmed as boolean
+      },
+      { startDate: target.start_date as string, confirmed: true },
+      enrollmentId
+    ).catch((failure) =>
+      console.error(`[admin] paid period of ${enrollmentId} not moved`, failure)
+    );
+  }
 
   let result: Awaited<ReturnType<typeof grantAccess>>;
   try {
@@ -378,7 +407,8 @@ export async function adminMoveGroup(
   }
   refresh();
 
-  return result.status === 'invite'
+  return result.status === 'invite' ||
+    (result.status === 'unavailable' && result.reason === 'chat_occupied')
     ? { ok: true, message: 'moved' }
     : { ok: false, error: 'moved_but_no_invite' };
 }
@@ -477,6 +507,7 @@ export async function adminRecordManualPayment(input: {
     .from('enrollments')
     .update({ status: 'active', grace_until: null, pending_expires_at: null, ...extended })
     .eq('id', enrollmentId);
+  await recountSeatsOf(enrollmentId);
 
   await emit('payment.succeeded', enrollmentId, {
     provider: 'manual',
@@ -494,9 +525,20 @@ export async function adminRecordManualPayment(input: {
   }
   refresh();
 
-  return result.status === 'unavailable'
+  // Waiting for the previous intake to leave the chat is not a failure.
+  return result.status === 'unavailable' && result.reason !== 'chat_occupied'
     ? { ok: false, error: `payment_recorded_but_${result.reason}` }
     : { ok: true, message: 'recorded' };
+}
+
+/** A payment entered by hand can put someone in the group; count again. */
+async function recountSeatsOf(enrollmentId: string): Promise<void> {
+  const { data } = await createSupabaseFreshClient()
+    .from('enrollments')
+    .select('group_id')
+    .eq('id', enrollmentId)
+    .maybeSingle();
+  if (data) await recountSeats([data.group_id as string]);
 }
 
 function plusOneMonth(date: string): string {
@@ -609,6 +651,7 @@ export async function adminResolveOrphan(
     .from('enrollments')
     .update({ status: 'active', grace_until: null, pending_expires_at: null })
     .eq('id', enrollmentId);
+  await recountSeatsOf(enrollmentId);
 
   await emit('payment.succeeded', enrollmentId, {
     provider: 'allpay',
@@ -664,7 +707,8 @@ const groupSchema = z.object({
 
 export type GroupFormState =
   | { status: 'idle' }
-  | { status: 'error'; message: string }
+  /** `message` is a key in admin.groupForm.errors, or a raw message. */
+  | { status: 'error'; message: string; groupId?: string }
   | { status: 'saved'; id: string };
 
 /**
@@ -736,17 +780,94 @@ export async function adminSaveGroup(
   // `seats_taken` is deliberately absent: it is derived from paid
   // enrollments by the payment webhook, and letting it be typed in by hand
   // would let the seat count and the ledger disagree.
-  const { data: before } = await db
+  const fresh = createSupabaseFreshClient();
+  const { data: before } = await fresh
     .from('study_groups')
-    .select('start_date, start_date_confirmed')
+    .select('status, start_date, start_date_confirmed, telegram_channel_id')
     .eq('id', group.id)
     .maybeSingle();
 
-  const { error } = await db
-    .from('study_groups')
-    .upsert(row, { onConflict: 'id' });
+  // The checks that keep one intake apart from the next. See cohorts.ts.
+  //
+  // A new group under an id that exists would overwrite the old intake,
+  // students and all.
+  if (formData.get('isNew') === '1' && before) {
+    return { status: 'error', message: 'idTaken', groupId: group.id };
+  }
 
-  if (error) return { status: 'error', message: error.message };
+  // Dates that are a promise need an end: it is what closes the group,
+  // stops the reminders and empties the channel.
+  if (group.startDateConfirmed && !group.endDate) {
+    return { status: 'error', message: 'endRequired' };
+  }
+  if (group.endDate && group.endDate < group.startDate) {
+    return { status: 'error', message: 'endBeforeStart' };
+  }
+
+  // A Telegram group may pass from one intake to the next, never serve two
+  // at once, and only if it hides its history from newcomers.
+  const chatId = group.telegramChannelId || null;
+  if (chatId) {
+    const { data: sharing } = await fresh
+      .from('study_groups')
+      .select('id, start_date, start_date_confirmed, end_date')
+      .eq('telegram_channel_id', chatId)
+      .neq('id', group.id)
+      .neq('status', 'cancelled');
+
+    const overlapping = (sharing ?? []).find(
+      (other) =>
+        group.startDateConfirmed &&
+        other.start_date_confirmed &&
+        !datesApart(
+          { startDate: group.startDate, endDate: group.endDate || null },
+          {
+            startDate: other.start_date as string,
+            endDate: (other.end_date as string | null) ?? null
+          }
+        )
+    );
+    if (overlapping) {
+      return { status: 'error', message: 'chatDatesOverlap', groupId: overlapping.id as string };
+    }
+
+    if (before?.telegram_channel_id !== chatId) {
+      const chat = await getChat(chatId).catch(() => null);
+      if (chat) row.telegram_chat_type = chat.type === 'channel' ? 'channel' : 'supergroup';
+      if (sharing?.length) {
+        const other = sharing[0]!.id as string;
+        if (!chat) return { status: 'error', message: 'chatUnreachable', groupId: other };
+        if (chat.type === 'channel') {
+          return { status: 'error', message: 'chatIsChannel', groupId: other };
+        }
+        if (showsHistory(chat)) {
+          return { status: 'error', message: 'chatHistoryVisible', groupId: other };
+        }
+      }
+    }
+  }
+
+  // A finished intake with students in it is history. Reopening it would
+  // seat newcomers among them; the next intake is a new group. (Closed by
+  // mistake, with nobody marked as finished yet, it can still be reopened.)
+  if (before?.status === 'completed' && group.status !== 'completed') {
+    const { count } = await fresh
+      .from('enrollments')
+      .select('id', { count: 'exact', head: true })
+      .eq('group_id', group.id)
+      .eq('status', 'completed');
+    if ((count ?? 0) > 0) return { status: 'error', message: 'cohortFinished' };
+  }
+
+  const { error } = before
+    ? await db.from('study_groups').update(row).eq('id', group.id)
+    : await db.from('study_groups').insert(row);
+
+  if (error) {
+    return error.code === '23505'
+      ? { status: 'error', message: 'slugTaken' }
+      : { status: 'error', message: error.message };
+  }
 
   // The date just became real — or a real date moved. Tell the students
   // who already paid; each is told once per start date.
@@ -755,6 +876,16 @@ export async function adminSaveGroup(
     before &&
     (!before.start_date_confirmed || before.start_date !== group.startDate)
   ) {
+    await realignCoverage(
+      group.id,
+      {
+        startDate: before.start_date as string,
+        confirmed: before.start_date_confirmed as boolean
+      },
+      { startDate: group.startDate, confirmed: true }
+    ).catch((failure) =>
+      console.error(`[admin] paid periods for ${group.id} not moved`, failure)
+    );
     await notifyStartConfirmed(group.id).catch((failure) =>
       console.warn(`[admin] start-date messages for ${group.id} failed`, failure)
     );

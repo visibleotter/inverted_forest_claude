@@ -19,7 +19,7 @@ export function LocaleSwitcher({ label }: { label: string }) {
     <button
       type="button"
       onClick={() => router.replace(pathname, { locale: next })}
-      className="inline-flex h-9 items-center rounded-btn px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      className="inline-flex h-10 items-center rounded-btn px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       aria-label={label}
     >
       {/* On a phone the full name would push the logo onto two lines. */}

@@ -1,3 +1,4 @@
+import { hasStarted } from '@/lib/cohorts';
 import { siteConfig } from '@/lib/config';
 import { lastPaidPeriod, payLinkUrl } from '@/lib/payments/next-period';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
@@ -135,12 +136,12 @@ function lessonText(to: Recipient): string {
   if (to.locale === 'en') {
     return (
       `Today at ${time}${zoneNote(to.group.timezone, 'en')} there is a lesson of «${to.courseTitle}».` +
-      (link ? `\n\nJoin here: ${link}` : '\n\nThe link to join is in the group channel.')
+      (link ? `\n\nJoin here: ${link}` : '\n\nThe link to join is in the Telegram group.')
     );
   }
   return (
     `Сегодня в ${time}${zoneNote(to.group.timezone, 'ru')} занятие курса «${to.courseTitle}».` +
-    (link ? `\n\nСсылка на занятие: ${link}` : '\n\nСсылка на занятие — в канале группы.')
+    (link ? `\n\nСсылка на занятие: ${link}` : '\n\nСсылка на занятие — в Telegram-группе.')
   );
 }
 
@@ -218,9 +219,9 @@ async function notifyPastDue(
     const link = payLinkUrl(to.enrollmentId, next, to.locale);
     const text =
       to.locale === 'en'
-        ? `Month ${next} of «${to.courseTitle}» is not paid yet. You keep access to the group channel until ${until}.` +
+        ? `Month ${next} of «${to.courseTitle}» is not paid yet. You keep access to the Telegram group until ${until}.` +
           (link ? `\n\nPay here by card, Bit, Google Pay or Apple Pay: ${link}` : `\n\nWrite to us for the payment link: ${contact}`)
-        : `${next}-й месяц курса «${to.courseTitle}» пока не оплачен. Доступ к каналу группы сохранится до ${until}.` +
+        : `${next}-й месяц курса «${to.courseTitle}» пока не оплачен. Доступ к Telegram-группе сохранится до ${until}.` +
           (link ? `\n\nОплатить картой, Bit, Google Pay или Apple Pay: ${link}` : `\n\nНапишите нам, пришлём ссылку на оплату: ${contact}`);
     return sendOnce(to, 'past_due', paidThrough, text);
   }
@@ -228,11 +229,11 @@ async function notifyPastDue(
   const text =
     to.locale === 'en'
       ? cancelled
-        ? `The paid period of «${to.courseTitle}» has ended. You keep access to the group channel until ${until}. To continue, write to us: ${contact}`
-        : `The monthly payment for «${to.courseTitle}» did not go through. You keep access to the group channel until ${until}. Write to us and we will send a new payment link: ${contact}`
+        ? `The paid period of «${to.courseTitle}» has ended. You keep access to the Telegram group until ${until}. To continue, write to us: ${contact}`
+        : `The monthly payment for «${to.courseTitle}» did not go through. You keep access to the Telegram group until ${until}. Write to us and we will send a new payment link: ${contact}`
       : cancelled
-        ? `Оплаченный период курса «${to.courseTitle}» закончился. Доступ к каналу группы сохранится до ${until}. Чтобы продолжить, напишите нам: ${contact}`
-        : `Не получилось списать оплату за следующий месяц курса «${to.courseTitle}». Доступ к каналу группы сохранится до ${until}. Напишите нам — пришлём новую ссылку на оплату: ${contact}`;
+        ? `Оплаченный период курса «${to.courseTitle}» закончился. Доступ к Telegram-группе сохранится до ${until}. Чтобы продолжить, напишите нам: ${contact}`
+        : `Не получилось списать оплату за следующий месяц курса «${to.courseTitle}». Доступ к Telegram-группе сохранится до ${until}. Напишите нам — пришлём новую ссылку на оплату: ${contact}`;
 
   return sendOnce(to, 'past_due', paidThrough, text);
 }
@@ -270,8 +271,8 @@ export async function sendAccessEndingNotices(now = new Date()): Promise<number>
     const contact = siteConfig.telegramUrl;
     const text =
       to.locale === 'en'
-        ? `Your subscription to «${to.courseTitle}» is cancelled. You have access to the group channel until ${until}. If you would like to continue, write to us: ${contact}`
-        : `Подписка на курс «${to.courseTitle}» отменена. Доступ к каналу группы сохранится до ${until}. Если захотите продолжить — напишите нам: ${contact}`;
+        ? `Your subscription to «${to.courseTitle}» is cancelled. You have access to the Telegram group until ${until}. If you would like to continue, write to us: ${contact}`
+        : `Подписка на курс «${to.courseTitle}» отменена. Доступ к Telegram-группе сохранится до ${until}. Если захотите продолжить — напишите нам: ${contact}`;
     if (await sendOnce(to, 'access_ending', row.paid_through, text)) sent += 1;
   }
   return sent;
@@ -353,6 +354,9 @@ function daysBetween(fromIso: string, toIso: string): number {
  *
  * The link is to this site, not to Allpay, so the same link in an email or
  * an older message is safe: the page checks whether the month is paid.
+ *
+ * A group without a confirmed start sends nothing: its first paid month
+ * has not begun.
  */
 export async function sendNextPeriodLinks(now = new Date()): Promise<number> {
   if (isQuietHour(now)) return 0;
@@ -376,6 +380,11 @@ export async function sendNextPeriodLinks(now = new Date()): Promise<number> {
   for (const row of (data ?? []) as any[]) {
     const to = toRecipient(row);
     if (!to || !row.paid_through) continue;
+    const started = hasStarted({
+      status: row.study_groups.status,
+      startDateConfirmed: row.study_groups.start_date_confirmed !== false
+    });
+    if (!started) continue;
     const months = Number(row.courses?.duration_months ?? 0);
     const next = (await lastPaidPeriod(to.enrollmentId)) + 1;
     if (months > 0 && next > months) continue;
@@ -396,4 +405,32 @@ export async function sendNextPeriodLinks(now = new Date()): Promise<number> {
     if (await sendOnce(to, 'next_period', `${next}:${stage.key}`, text)) sent += 1;
   }
   return sent;
+}
+
+/* ── 6. The chat has opened ─────────────────────────────────────────── */
+
+/**
+ * The invite for someone who paid earlier and had to wait: for the
+ * previous intake to leave the chat, or for Telegram to answer.
+ */
+export async function sendInviteReady(
+  enrollmentId: string,
+  inviteLink: string,
+  expiresAt: string
+): Promise<boolean> {
+  const { data } = await createSupabaseAdminClient()
+    .from('enrollments')
+    .select(RECIPIENT_SELECT)
+    .eq('id', enrollmentId)
+    .maybeSingle();
+  const to = toRecipient(data);
+  if (!to) return false;
+
+  const until = longDate(expiresAt.slice(0, 10), to.locale);
+  const text =
+    to.locale === 'en'
+      ? `The Telegram group for «${to.courseTitle}» is open. Your personal link:\n${inviteLink}\n\nIt works once and until ${until}. Please do not forward it: only one person can use it.`
+      : `Telegram-группа курса «${to.courseTitle}» открыта. Ваша личная ссылка:\n${inviteLink}\n\nОна одноразовая и действует до ${until}. Не пересылайте её: войти по ней сможет только один человек.`;
+  await sendMessage(to.chatId, text);
+  return true;
 }

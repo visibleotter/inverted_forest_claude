@@ -110,7 +110,7 @@ export function NavDrawer() {
         aria-controls={panelId}
         aria-label={open ? t('closeMenu') : t('menu')}
         className={cn(
-          'group flex select-none items-center gap-3 rounded-btn border px-3 py-2 text-xs font-medium uppercase tracking-widest transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+          'group flex h-10 select-none items-center gap-3 rounded-btn border px-3 text-xs font-medium uppercase tracking-widest transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
           open
             ? 'border-glow/60 bg-glow/10 text-glow'
             : 'border-border hover:border-glow/50 hover:text-glow'

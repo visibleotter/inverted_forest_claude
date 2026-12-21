@@ -174,6 +174,7 @@ export default async function HomePage({
                   width={480}
                   height={480}
                   decoding="async"
+                  loading="lazy"
                   className="campfire-flame relative block h-auto w-full select-none"
                 />
               </picture>

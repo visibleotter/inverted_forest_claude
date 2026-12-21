@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { grantAccess, grantAccessByEmail, recordJoin } from '@/lib/access';
+import { showsHistory } from '@/lib/chat-handoff';
 import { siteConfig } from '@/lib/config';
 import { isDemoMode } from '@/lib/data';
 import { maskEmail, secretsMatch } from '@/lib/security';
 import { createSupabaseAdminClient, createSupabaseFreshClient } from '@/lib/supabase/server';
-import { alertAdmins, sendMessage } from '@/lib/telegram/client';
+import { alertAdmins, getChat, sendMessage } from '@/lib/telegram/client';
 
 /**
  * Telegram bot webhook.
@@ -43,6 +44,8 @@ interface Update {
     text?: string;
     from?: TelegramUser;
     chat?: { id: number; type?: string };
+    /** The group became a supergroup, which gives it a new id. */
+    migrate_to_chat_id?: number;
   };
   chat_member?: {
     chat: { id: number };
@@ -141,7 +144,7 @@ async function handleBotMembership(
   if (chat.type === 'private') return;
 
   const id = String(chat.id);
-  const title = chat.title ? `«${chat.title}»` : 'канал';
+  const title = chat.title ? `«${chat.title}»` : chat.type === 'channel' ? 'канал' : 'группа';
 
   if (me.status === 'left' || me.status === 'kicked') {
     await alertAdmins(`⚠️ Бота убрали из ${title} (ID ${id}). Приглашения в него больше не создаются.`);
@@ -159,15 +162,50 @@ async function handleBotMembership(
     me.status === 'administrator'
       ? `✅ Бот теперь администратор в ${title}.`
       : `ℹ️ Бота добавили в ${title}, но не администратором.`,
-    `ID канала: ${id}`,
+    `ID: ${id}`,
     linked.length
       ? `Этот ID уже указан у групп: ${linked.join(', ')}.`
-      : 'Ни у одной группы этот ID пока не указан. Вставьте его в поле «Telegram channel ID» нужной группы: Админка → Группы.'
+      : 'Ни у одной группы этот ID пока не указан. Вставьте его в поле «Telegram-группа» нужной группы: Админка → Группы.'
   ];
   if (me.status !== 'administrator' || me.can_invite_users === false) {
     lines.push('Чтобы бот мог приглашать учеников, сделайте его администратором с правом «Пригласительные ссылки».');
   }
+  if (me.status === 'administrator') {
+    const info = await getChat(id).catch(() => null);
+    if (info?.type === 'channel') {
+      lines.push(
+        'Это канал: новые участники видят в нём все старые записи. Чтобы наборы сменяли друг друга в одном чате, нужна группа, а не канал.'
+      );
+    } else if (info && showsHistory(info)) {
+      lines.push(
+        '⚠️ Новые участники видят старые сообщения. Настройки группы → «История чата» → «Скрыта».'
+      );
+    } else if (info) {
+      lines.push('История скрыта от новых участников: наборы могут сменять друг друга в этой группе.');
+    }
+  }
   await alertAdmins(lines.join('\n'));
+}
+
+/**
+ * A plain group turned into a supergroup and changed its id. Telegram does
+ * that by itself when certain settings are touched, and every study group
+ * pointing at the old id would go dark.
+ */
+async function handleMigration(from: string, to: string) {
+  const db = createSupabaseAdminClient();
+  const { data } = await db
+    .from('study_groups')
+    .update({ telegram_channel_id: to, telegram_chat_type: 'supergroup' })
+    .eq('telegram_channel_id', from)
+    .select('id');
+  const linked = (data ?? []).map((g) => g.id as string);
+  await alertAdmins(
+    `ℹ️ Telegram сменил ID группы: был ${from}, стал ${to}. ` +
+      (linked.length
+        ? `В админке уже исправлено: ${linked.join(', ')}.`
+        : 'В админку вставляйте новый.')
+  );
 }
 
 async function handleChatMember(event: NonNullable<Update['chat_member']>) {
@@ -196,6 +234,10 @@ async function handleChatMember(event: NonNullable<Update['chat_member']>) {
 }
 
 async function handleMessage(message: NonNullable<Update['message']>) {
+  if (message.migrate_to_chat_id && message.chat) {
+    await handleMigration(String(message.chat.id), String(message.migrate_to_chat_id));
+    return;
+  }
   const text = message.text?.trim();
   if (text?.startsWith('/start')) {
     // Only in a private chat: an invite posted into a group is an invite
@@ -267,7 +309,7 @@ async function handleStart(chatId: string, payload: string | undefined) {
   if (!payload) {
     await reply(
       'Здравствуйте! Это бот Inverted Forest.\n\n' +
-        'Ссылку в канал своей группы можно получить кнопкой «Получить ссылку в Telegram» на странице, которая открывается после оплаты.'
+        'Ссылку в свою Telegram-группу можно получить кнопкой «Получить ссылку в Telegram» на странице, которая открывается после оплаты.'
     );
     return;
   }
@@ -315,14 +357,19 @@ async function handleStart(chatId: string, payload: string | undefined) {
         timeZone: 'Asia/Jerusalem'
       });
       await reply(
-        `Оплата получена ✅\n\nВаша личная ссылка в закрытый канал группы:\n${result.inviteLink}\n\n` +
+        `Оплата получена ✅\n\nВаша личная ссылка в закрытую Telegram-группу:\n${result.inviteLink}\n\n` +
           `Она одноразовая и действует до ${until}. Не пересылайте её: войти по ней сможет только один человек.
 
 ` +
           'Здесь же я буду напоминать о занятиях — утром в день занятия.'
       );
     } else if (result.status === 'already_joined') {
-      await reply(`Вы уже в канале группы — найдите его в списке чатов Telegram. ${contact}`);
+      await reply(`Вы уже в группе — найдите её в списке чатов Telegram. ${contact}`);
+    } else if (result.reason === 'chat_occupied') {
+      await reply(
+        'Оплата получена ✅\n\nМесто за вами. В Telegram-группе пока заканчивает учиться предыдущий набор. Когда она освободится, я пришлю сюда вашу личную ссылку, нажимать ничего не нужно.\n\n' +
+          'Здесь же я буду напоминать о занятиях — утром в день занятия.'
+      );
     } else {
       await alertAdmins(
         `⚠️ Ученик запросил ссылку через бота, но выдать её не вышло (${result.reason}). Запись ${id}.`

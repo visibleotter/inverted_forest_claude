@@ -306,7 +306,7 @@ export const contentPlaces: ContentPlace[] = [
       {
         id: 'header',
         title: s('Заголовок страницы', 'Page header'),
-        keys: ['title', 'subtitle', 'backToCourse', 'groupFull']
+        keys: ['title', 'subtitle', 'backToCourse', 'groupFull', 'groupClosed']
       },
       {
         id: 'summary',
@@ -462,7 +462,7 @@ export const contentPlaces: ContentPlace[] = [
   {
     namespace: 'enrollSuccess',
     title: s('Страница после оплаты', 'After payment'),
-    where: s('Куда платёжная страница возвращает человека. Здесь он ждёт подтверждения и получает ссылку в Telegram-канал', 'Where the payment page returns a student. They wait for confirmation here and get the Telegram link'),
+    where: s('Куда платёжная страница возвращает человека. Здесь он ждёт подтверждения и получает ссылку в Telegram-группу', 'Where the payment page returns a student. They wait for confirmation here and get the Telegram link'),
     area: 'service',
     sections: [
       { id: 'waiting', title: s('Пока платёж проверяется', 'While the payment is checked'), keys: ['title', 'waiting'] },

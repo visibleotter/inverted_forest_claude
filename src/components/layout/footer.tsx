@@ -28,12 +28,12 @@ export async function Footer() {
           <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-glow">
             {t('coursesTitle')}
           </p>
-          <ul className="space-y-2 text-sm">
+          <ul className="space-y-0.5 text-sm sm:space-y-2">
             {courses.slice(0, 5).map((course) => (
               <li key={course.id}>
                 <Link
                   href={`/courses/${course.slug}`}
-                  className="text-paper/80 transition-colors hover:text-paper"
+                  className="inline-block py-1.5 text-paper/80 transition-colors hover:text-paper sm:py-0"
                 >
                   {lt(course.title, locale)}
                 </Link>
@@ -46,19 +46,19 @@ export async function Footer() {
           <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-glow">
             {t('schoolTitle')}
           </p>
-          <ul className="space-y-2 text-sm">
+          <ul className="space-y-0.5 text-sm sm:space-y-2">
             <li>
-              <Link href="/about" className="text-paper/80 hover:text-paper">
+              <Link href="/about" className="inline-block py-1.5 text-paper/80 hover:text-paper sm:py-0">
                 {tNav('about')}
               </Link>
             </li>
             <li>
-              <Link href="/faq" className="text-paper/80 hover:text-paper">
+              <Link href="/faq" className="inline-block py-1.5 text-paper/80 hover:text-paper sm:py-0">
                 {tNav('faq')}
               </Link>
             </li>
             <li>
-              <Link href="/contacts" className="text-paper/80 hover:text-paper">
+              <Link href="/contacts" className="inline-block py-1.5 text-paper/80 hover:text-paper sm:py-0">
                 {tNav('contacts')}
               </Link>
             </li>
@@ -69,14 +69,14 @@ export async function Footer() {
           <p className="mb-3 text-sm font-semibold uppercase tracking-wider text-glow">
             {t('legalTitle')}
           </p>
-          <ul className="space-y-2 text-sm">
+          <ul className="space-y-0.5 text-sm sm:space-y-2">
             <li>
-              <Link href="/privacy" className="text-paper/80 hover:text-paper">
+              <Link href="/privacy" prefetch={false} className="inline-block py-1.5 text-paper/80 hover:text-paper sm:py-0">
                 {t('privacy')}
               </Link>
             </li>
             <li>
-              <Link href="/terms" className="text-paper/80 hover:text-paper">
+              <Link href="/terms" prefetch={false} className="inline-block py-1.5 text-paper/80 hover:text-paper sm:py-0">
                 {t('terms')}
               </Link>
             </li>
@@ -86,7 +86,7 @@ export async function Footer() {
             <li>
               <a
                 href={`mailto:${siteConfig.contactEmail}`}
-                className="text-paper/80 hover:text-paper"
+                className="inline-block py-1.5 text-paper/80 hover:text-paper sm:py-0"
               >
                 {siteConfig.contactEmail}
               </a>
@@ -96,7 +96,7 @@ export async function Footer() {
       </div>
 
       <div className="border-t border-paper/10">
-        <div className="container-content py-6 text-sm text-paper/60">
+        <div className="container-content py-6 text-sm text-paper/60 max-sm:pr-24">
           {t('copyright', { year: new Date().getFullYear() })}
         </div>
       </div>

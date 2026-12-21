@@ -69,7 +69,11 @@ export default async function RegisterPage({
               />
             ) : (
               <div className="rounded-card border border-border bg-card p-8">
-                <p className="font-medium">{t('groupFull')}</p>
+                <p className="font-medium">
+                  {['in_progress', 'completed', 'cancelled'].includes(group.status)
+                    ? t('groupClosed')
+                    : t('groupFull')}
+                </p>
                 <Link
                   href={`/courses/${course.slug}/enroll`}
                   className="mt-3 inline-block text-sm font-medium text-accent hover:underline"
