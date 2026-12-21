@@ -14,11 +14,9 @@
 -- a cancelled or paid order id twice and an expired link is replaced by a
 -- new attempt.
 --
--- Until this migration, plan 'monthly' meant the Allpay subscription. All
--- payments so far were made in Allpay's Test mode, so every such
--- enrollment becomes 'subscription'. Run the check query
--- (supabase/checks/2026-12-payment-plans.sql) first: if it shows any real
--- payment on a 'monthly' enrollment, stop and look before running this.
+-- Until 2026-12-20, plan 'monthly' meant the Allpay subscription. All
+-- payments so far were made in Allpay's Test mode, so every enrollment
+-- made before the new code went live becomes 'subscription'.
 --
 -- Run 0010 first. Idempotent: safe to run twice.
 
@@ -52,6 +50,13 @@ create index if not exists payment_requests_enrollment_idx
 -- service role reads or writes it.
 alter table payment_requests enable row level security;
 
-update enrollments set plan = 'subscription' where plan = 'monthly';
+-- Only enrollments made before the new code went live (first production
+-- deploy of the payment-plans branch: 2026-12-20 12:00 UTC). Those were
+-- Allpay subscriptions under the old meaning of 'monthly'. Anything made
+-- after that is a real month-by-month enrollment and must stay 'monthly'.
+update enrollments
+   set plan = 'subscription'
+ where plan = 'monthly'
+   and created_at < '2026-12-20 12:00:00+00';
 
 commit;
