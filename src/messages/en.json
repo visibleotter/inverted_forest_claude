@@ -65,14 +65,14 @@
     "why3Title": "Live & Interactive",
     "why3Text": "Classes happen live on Google Meet, with questions and discussion.",
     "why4Title": "Community",
-    "why4Text": "A private Telegram channel for each group: class links and announcements.",
+    "why4Text": "A private Telegram group: class links and announcements.",
     "howTitle": "How learning works",
     "how1Title": "Choose a course and a group",
     "how1Text": "Each course runs 2–3 months in several groups — pick the day and time that suit you.",
     "how2Title": "Register and pay",
     "how2Text": "Monthly (by card, Bit, Google Pay or Apple Pay) or a subscription for the whole course at a discount — on a secure payment page. No hidden fees.",
     "how3Title": "Get Telegram access",
-    "how3Text": "Right after payment you automatically receive a personal invite to your group's private channel.",
+    "how3Text": "Right after payment you automatically receive a personal invite to your private Telegram group.",
     "how4Title": "Learn live",
     "how4Text": "We meet on Google Meet every week. Missed a class? We will send you the recording on request.",
     "testimonialsTitle": "What our students say",
@@ -134,7 +134,7 @@
     "teacherTitle": "Your teacher",
     "formatTitle": "Teaching format",
     "format1": "Live Google Meet sessions once a week, 60–90 minutes",
-    "format2": "Private group Telegram channel: class links and announcements",
+    "format2": "Private Telegram group: class links and announcements",
     "format3": "Small groups — up to 7 people, everyone has a voice",
     "format4": "Pay monthly, or for the whole course at a discount",
     "scheduleTitle": "Schedule & groups",
@@ -178,15 +178,15 @@
     "noSlots": "The schedule for the next intake is still being set. Write to us and we will let you know when enrolment opens.",
     "yourTime": "Your time: {time}",
     "timezoneNote": "Times are given in Israel time.",
-    "holidaysNote": "Classes move around public holidays — the change is announced in the group channel.",
+    "holidaysNote": "Classes move around public holidays — the change is announced in the Telegram group.",
     "audience": {
       "children": "For teens",
-      "childrenNote": "An adult signs up. We send the channel invite to them on Telegram.",
+      "childrenNote": "An adult signs up. We send the group invite to them on Telegram.",
       "adults": "For adults"
     },
     "afterPaymentTitle": "What happens after payment",
-    "afterPayment1": "After payment, press “Get the link in Telegram” — our bot sends you the link to the group’s private channel",
-    "afterPayment2": "In the channel: the class link before each session, and notice of any reschedules"
+    "afterPayment1": "After payment, press “Get the link in Telegram” — our bot sends you the link to the private Telegram group",
+    "afterPayment2": "In the group: the class link before each session, and notice of any reschedules"
   },
   "register": {
     "title": "Registration",
@@ -222,12 +222,12 @@
     "groupFull": "Unfortunately this group is already full. Please choose another group.",
     "backToCourse": "Back to the course",
     "successTitle": "Taking you to the payment page…",
-    "successText": "Your registration is saved. The secure Allpay payment page opens in a couple of seconds — please keep this window open. After payment you come back to us and get the group channel link from our Telegram bot.",
+    "successText": "Your registration is saved. The secure Allpay payment page opens in a couple of seconds — please keep this window open. After payment you come back to us and get the group link from our Telegram bot.",
     "successManual": "If the redirect didn't work, use the button below.",
     "goToPayment": "Pay",
     "afterPayment": "What happens after payment?",
-    "afterPayment1": "After payment, press “Get the link in Telegram” — our bot sends you the link to the group’s private channel",
-    "afterPayment2": "In the channel: the class link before each session, and notice of any reschedules",
+    "afterPayment1": "After payment, press “Get the link in Telegram” — our bot sends you the link to the private Telegram group",
+    "afterPayment2": "In the group: the class link before each session, and notice of any reschedules",
     "planTitle": "How would you like to pay",
     "planMonthly": "Monthly",
     "planMonthlyNote": "One payment each month: card, Bit, Google Pay or Apple Pay. Our bot sends you the link for the next month on Telegram a few days before it starts.",
@@ -235,12 +235,12 @@
     "planSubscriptionNote": "Enter your card once; the payment is then charged automatically once a month, {months} times, and the subscription ends with the course. {percent}% less, bank card only.",
     "forChild": "A child is attending",
     "participantName": "Child's full name",
-    "participantNameHint": "We send the group channel invite to you on Telegram.",
+    "participantNameHint": "We send the group invite to you on Telegram.",
     "telegramContact": "Telegram — username or phone number",
     "telegramContactPlaceholder": "@username or phone",
     "telegramContactHint": "No username? Give the phone number your Telegram account uses. We use it to find you if the invite link does not work.",
     "successNoPaymentTitle": "You are registered!",
-    "successNoPaymentText": "We have your registration. We will be in touch shortly to arrange payment, and after that we will send your invitation to the group’s private Telegram channel. Questions? Write to us:"
+    "successNoPaymentText": "We have your registration. We will be in touch shortly to arrange payment, and after that we will send your invitation to the private Telegram group. Questions? Write to us:"
   },
   "teachers": {
     "title": "Teachers",
@@ -261,7 +261,7 @@
     "value2Title": "Small groups",
     "value2Text": "Up to 7 people per group — so everyone has a voice and every question is heard.",
     "value3Title": "A living community",
-    "value3Text": "Learning doesn't end with the bell: discussions continue in the groups' Telegram channels.",
+    "value3Text": "Learning doesn't end with the bell: discussions continue in the Telegram groups.",
     "ctaTitle": "Join us",
     "ctaText": "Choose a course and become part of our forest.",
     "ctaButton": "Explore Courses"
@@ -283,8 +283,8 @@
         "a": "There are two ways.\n\n**Monthly** — one payment each month: card, Bit, Google Pay or Apple Pay. Our bot sends you the link for the next month on Telegram a few days before it starts. If you have already paid that month, opening the link again simply shows that it is paid.\n\n**Subscription for the whole course** — 15% less. Enter your card once; the payment is charged automatically once a month and the subscription ends with the course. Bank card only.\n\nPayment is taken on the secure page of our payment provider, Allpay — we never receive or store your card details. Cancellation terms are in the [Terms of Use](/terms#refund)."
       },
       {
-        "q": "How do I get access to the group's Telegram channel?",
-        "a": "Right after payment the site shows a “Get the link in Telegram” button. It opens our bot, which sends you a personal invitation to the group’s private channel. If you paid outside the site, we will send you the bot link ourselves."
+        "q": "How do I get access to the Telegram group?",
+        "a": "Right after payment the site shows a “Get the link in Telegram” button. It opens our bot, which sends you a personal invitation to the private group. If you paid outside the site, we will send you the bot link ourselves."
       },
       {
         "q": "What language are classes taught in?",
@@ -359,7 +359,7 @@
   "portal": {
     "title": "Student Portal",
     "comingSoon": "The student portal is coming soon",
-    "comingSoonText": "Your courses, payments and class links will live here. For now, everything you need is in your group’s Telegram channel.",
+    "comingSoonText": "Your courses, payments and class links will live here. For now, everything you need is in your Telegram group.",
     "backHome": "Back home"
   },
   "admin": {
@@ -418,7 +418,7 @@
       "schedule": "Schedule",
       "capacity": "Capacity",
       "paymentUrl": "Payment URL",
-      "channel": "Channel",
+      "channel": "Telegram group",
       "botStatus": "Bot",
       "members": "Members",
       "lastInvite": "Last invite",
@@ -445,7 +445,7 @@
       "botMissing": "Not connected",
       "not_granted": "No access",
       "invite_created": "Invited",
-      "joined": "In channel",
+      "joined": "In the group",
       "removed": "Removed",
       "expired": "Expired"
     },
@@ -465,7 +465,7 @@
     },
     "telegramConnect": {
       "title": "Bot connection to the site",
-      "what": "Lets the site hear from Telegram when a student joins a channel, and lets the bot report a channel's ID when you make it an admin there.",
+      "what": "Lets the site hear from Telegram when a student joins a group, and lets the bot report a group's ID when you make it an admin there.",
       "connected": "Connected: Telegram delivers events to the site.",
       "notConnected": "Not connected: the site receives no events from the bot.",
       "elsewhere": "The bot delivers events elsewhere: {url}",
@@ -486,10 +486,10 @@
       "resend": "New invite",
       "chatOccupied": "Another intake is still in the Telegram group. The invite goes out by itself once the bot has removed them.",
       "chatHistoryVisible": "The previous intake’s history is visible in the Telegram group. Hide it: group settings → Chat history → Hidden.",
-      "telegramChatNotFound": "The bot cannot see this group's channel. Check the channel ID in the group settings, and that the bot is a channel admin allowed to invite via link.",
+      "telegramChatNotFound": "The bot cannot see the Telegram group. Check its ID in the group settings on the site, and that the bot is an admin there allowed to invite via link.",
       "revoke": "Revoke access",
       "cancelSubscription": "Cancel subscription",
-      "confirmRevoke": "Revoke access? The student will be removed from the group channel.",
+      "confirmRevoke": "Revoke access? The student will be removed from the Telegram group.",
       "confirmCancel": "Cancel the Allpay subscription? No further charges will be taken. Access stays until the paid period ends.",
       "done": "Done",
       "demoMode": "Demo mode: no database connected, nothing is saved.",
@@ -526,7 +526,7 @@
       "orphanPick": "Choose an enrollment…",
       "orphanAttach": "Attach",
       "orphanDismiss": "Hide",
-      "orphanConfirmAttach": "Attach this payment to the chosen enrollment? It becomes paid and the student gets a channel invite.",
+      "orphanConfirmAttach": "Attach this payment to the chosen enrollment? It becomes paid and the student gets a group invite.",
       "orphanConfirmDismiss": "Hide this payment? It stays in the database but leaves the list.",
       "orphanDone": "Done"
     },
@@ -743,21 +743,21 @@
     "title": "Checking your payment",
     "waiting": "This usually takes a few seconds. No need to refresh.",
     "readyTitle": "Payment received",
-    "readyText": "Here is your personal link to the group's private Telegram channel. It works once and expires in 7 days.",
-    "readyTextBot": "Press the button to open our Telegram bot. Press “Start” there and it will send you a personal link to the group's private channel. Lesson reminders will come there too.",
-    "join": "Open the group channel",
+    "readyText": "Here is your personal link to the private Telegram group. It works once and expires in 7 days.",
+    "readyTextBot": "Press the button to open our Telegram bot. Press “Start” there and it will send you a personal link to the private group. Lesson reminders will come there too.",
+    "join": "Open the group",
     "pendingTitle": "Payment not confirmed yet",
     "pendingText": "If you've just paid, give it a minute. If the payment failed, try again or write to us.",
     "manualTitle": "Something went wrong",
     "manualText": "Your payment arrived but access couldn't be granted automatically. We already know, and we'll send your invite — usually within the day.",
     "contact": "Contact us",
     "viaBot": "Get the link in Telegram",
-    "viaBotPending": "If you have already paid, press the button below — the bot will check the payment itself and send you the channel link."
+    "viaBotPending": "If you have already paid, press the button below — the bot will check the payment itself and send you the group link."
   },
   "pay": {
     "paidTitle": "This month is already paid",
     "paidText": "Month {month} of «{course}» is paid. Nothing else is needed.",
-    "paidUntil": "You have access to the group channel until {date}.",
+    "paidUntil": "You have access to the Telegram group until {date}.",
     "doneTitle": "Thank you, payment received",
     "doneText": "As soon as Allpay confirms the payment, our bot will message you on Telegram. It usually takes a minute.",
     "busyTitle": "This month is being paid right now",

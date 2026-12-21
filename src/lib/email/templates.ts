@@ -72,8 +72,8 @@ export function inviteEmail(context: InviteContext): EmailMessage {
   const greeting = ru ? `Здравствуйте, ${context.name}!` : `Hello ${context.name},`;
 
   const intro = ru
-    ? `Оплата получена, место в группе за вами. Ниже — персональная ссылка в закрытый Telegram-канал вашей группы. Там будут ссылка на занятия, материалы и все объявления.`
-    : `Your payment came through and your place is held. Below is your personal link to your group's private Telegram channel — that is where the class link, the materials and every announcement live.`;
+    ? `Оплата получена, место в группе за вами. Ниже — персональная ссылка в вашу закрытую Telegram-группу. Там будут ссылка на занятия, материалы и все объявления.`
+    : `Your payment came through and your place is held. Below is your personal link to your private Telegram group — that is where the class link, the materials and every announcement live.`;
 
   const warning = ru
     ? `Ссылка одноразовая и действует ${context.expiresInDays} дней. Если не успеете — напишите нам, пришлём новую.`
@@ -89,7 +89,7 @@ export function inviteEmail(context: InviteContext): EmailMessage {
     `<p style="margin:0 0 16px;">${greeting}</p>
      <p style="margin:0 0 20px;">${intro}</p>
      <div style="background:rgba(143,176,160,.15);border-radius:10px;padding:16px 18px;margin:0 0 8px;">${details}</div>
-     ${button(context.inviteLink, ru ? 'Войти в канал группы' : 'Open the group channel')}
+     ${button(context.inviteLink, ru ? 'Войти в группу' : 'Open the group')}
      <p style="margin:0;font-size:14px;color:${MOSS};">${warning}</p>`,
     context.locale
   );

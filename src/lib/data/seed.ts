@@ -50,8 +50,8 @@ const sharedFaq = [
       en: 'How are the classes held?'
     },
     answer: {
-      ru: 'Занятия проходят вживую в Zoom или Google Meet. Каждая группа получает записи занятий и материалы в закрытом Telegram-канале.',
-      en: 'Classes are held live on Zoom or Google Meet. Every group receives session recordings and materials in a private Telegram channel.'
+      ru: 'Занятия проходят вживую в Zoom или Google Meet. Ученики получают записи занятий и материалы в закрытой Telegram-группе.',
+      en: 'Classes are held live on Zoom or Google Meet. Students receive session recordings and materials in a private Telegram group.'
     }
   },
   {
@@ -70,8 +70,8 @@ const sharedFaq = [
       en: 'What if I miss a class?'
     },
     answer: {
-      ru: 'Все занятия записываются. Записи публикуются в Telegram-канале группы в течение суток.',
-      en: 'All sessions are recorded. Recordings are posted in your group’s Telegram channel within 24 hours.'
+      ru: 'Все занятия записываются. Записи публикуются в Telegram-группе в течение суток.',
+      en: 'All sessions are recorded. Recordings are posted in your Telegram group within 24 hours.'
     }
   }
 ];
