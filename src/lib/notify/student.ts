@@ -1,3 +1,4 @@
+import { hasStarted } from '@/lib/cohorts';
 import { siteConfig } from '@/lib/config';
 import { lastPaidPeriod, payLinkUrl } from '@/lib/payments/next-period';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
@@ -353,6 +354,9 @@ function daysBetween(fromIso: string, toIso: string): number {
  *
  * The link is to this site, not to Allpay, so the same link in an email or
  * an older message is safe: the page checks whether the month is paid.
+ *
+ * A group without a confirmed start sends nothing: its first paid month
+ * has not begun.
  */
 export async function sendNextPeriodLinks(now = new Date()): Promise<number> {
   if (isQuietHour(now)) return 0;
@@ -376,6 +380,11 @@ export async function sendNextPeriodLinks(now = new Date()): Promise<number> {
   for (const row of (data ?? []) as any[]) {
     const to = toRecipient(row);
     if (!to || !row.paid_through) continue;
+    const started = hasStarted({
+      status: row.study_groups.status,
+      startDateConfirmed: row.study_groups.start_date_confirmed !== false
+    });
+    if (!started) continue;
     const months = Number(row.courses?.duration_months ?? 0);
     const next = (await lastPaidPeriod(to.enrollmentId)) + 1;
     if (months > 0 && next > months) continue;

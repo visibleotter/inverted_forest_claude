@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { grantAccess, revokeAccess } from '@/lib/access';
+import { recountSeats } from '@/lib/cohort-sync';
+import { hasStarted } from '@/lib/cohorts';
 import { isDemoMode } from '@/lib/data';
 import { sendPastDueEmail } from '@/lib/email/notify';
 import { emit, redeliverPending } from '@/lib/events';
@@ -75,6 +77,9 @@ export async function GET(request: NextRequest) {
     ['missedMonths', () => markMonthlyPastDue(settings.grace_period_days)],
     ['graceElapsed', () => enforceGrace()],
     ['completed', () => completeFinished()],
+    ['started', () => closeEnrolmentOnStart()],
+    ['seats', () => recountAllSeats()],
+    ['undated', () => reportUndatedGroups()],
     // Messages to students, after the tasks that decide them. They go out
     // only in the daytime; the schedule in vercel.json is set for that.
     ['nextPeriodLinks', () => sendNextPeriodLinks()],
@@ -225,12 +230,18 @@ async function pollSubscriptions(graceDays: number): Promise<number> {
  * the course still to go, goes past due with the usual grace period. The
  * student has had the link from the bot five days, one day and on the day
  * before; the past-due notice and email carry it again.
+ *
+ * Not while the group has no confirmed start: a month that was paid while
+ * the group was filling is the first month of lessons, whenever they
+ * begin. Confirming the date moves the paid period (realignCoverage).
  */
 async function markMonthlyPastDue(graceDays: number): Promise<number> {
   const db = createSupabaseAdminClient();
   const { data } = await db
     .from('enrollments')
-    .select('id, paid_through, students(locale), courses(duration_months)')
+    .select(
+      'id, paid_through, students(locale), courses(duration_months), study_groups(status, start_date_confirmed)'
+    )
     .eq('status', 'active')
     .eq('plan', 'monthly')
     .lt('paid_through', today())
@@ -243,10 +254,23 @@ async function markMonthlyPastDue(graceDays: number): Promise<number> {
     const paid = await lastPaidPeriod(enrollment.id as string);
     // The whole course is paid; completion closes it when the group ends.
     if (months > 0 && paid >= months) continue;
+    if (
+      !hasStarted({
+        status: enrollment.study_groups?.status ?? 'in_progress',
+        startDateConfirmed: enrollment.study_groups?.start_date_confirmed !== false
+      })
+    ) {
+      continue;
+    }
 
+    // Normally counted from the day the paid period ended. When that is
+    // long past (the date was confirmed late), the grace period starts now:
+    // otherwise the next task would remove the student in this same run,
+    // before anyone had told them.
+    const graceMs = graceDays * 24 * 60 * 60 * 1000;
+    const fromPaid = new Date(`${enrollment.paid_through}T00:00:00Z`).getTime() + graceMs;
     const graceUntil = new Date(
-      new Date(`${enrollment.paid_through}T00:00:00Z`).getTime() +
-        graceDays * 24 * 60 * 60 * 1000
+      fromPaid > Date.now() ? fromPaid : Date.now() + graceMs
     ).toISOString();
 
     const { data: updated } = await db
@@ -301,6 +325,10 @@ async function enforceGrace(): Promise<number> {
  *
  * Anchored on the group's end date rather than on a payment count, so a
  * student who paid in full and one who paid monthly finish together.
+ *
+ * The group itself is closed too. It used to keep its status, so a group
+ * that ended with a free place went on taking registrations, and whoever
+ * paid was put in with the finished students and removed next morning.
  */
 async function completeFinished(): Promise<number> {
   const db = createSupabaseAdminClient();
@@ -313,7 +341,8 @@ async function completeFinished(): Promise<number> {
     .select('id')
     .eq('start_date_confirmed', true)
     .not('end_date', 'is', null)
-    .lt('end_date', today());
+    .lt('end_date', today())
+    .neq('status', 'cancelled');
 
   const ids = (finishedGroups ?? []).map((g) => g.id as string);
   if (ids.length === 0) return 0;
@@ -333,7 +362,79 @@ async function completeFinished(): Promise<number> {
     await revokeAccess(enrollment.id as string, 'course_completed');
     await emit('enrollment.completed', enrollment.id as string, {});
   }
+
+  await db
+    .from('study_groups')
+    .update({ status: 'completed' })
+    .in('id', ids)
+    .in('status', ['enrolling', 'full', 'in_progress']);
   return data?.length ?? 0;
+}
+
+/**
+ * The first lesson is today: stop taking registrations.
+ *
+ * From here on a newcomer belongs to the next intake. Only on the day
+ * itself, so an owner who reopens the group for a late joiner is not
+ * overruled the next morning.
+ */
+async function closeEnrolmentOnStart(): Promise<number> {
+  const db = createSupabaseAdminClient();
+  const { data } = await db
+    .from('study_groups')
+    .update({ status: 'in_progress' })
+    .eq('start_date_confirmed', true)
+    .eq('start_date', today())
+    .in('status', ['enrolling', 'full'])
+    .select('id');
+  return data?.length ?? 0;
+}
+
+/** Seats counted from enrollments, in case anything let them drift. */
+async function recountAllSeats(): Promise<number> {
+  const db = createSupabaseAdminClient();
+  const { data } = await db
+    .from('study_groups')
+    .select('id')
+    .in('status', ['enrolling', 'full', 'in_progress']);
+  return recountSeats((data ?? []).map((g) => g.id as string));
+}
+
+/**
+ * Paid a month ago, and the group still has no confirmed date.
+ *
+ * Nobody is billed or removed while that is so, which is right for a group
+ * still filling and wrong for one that quietly began. Only the owner knows
+ * which, so ask, once, on the day after the paid month would have ended.
+ */
+async function reportUndatedGroups(): Promise<number> {
+  const db = createSupabaseAdminClient();
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const { data } = await db
+    .from('enrollments')
+    .select('group_id, study_groups(status, start_date_confirmed)')
+    .eq('status', 'active')
+    .eq('plan', 'monthly')
+    .eq('paid_through', yesterday);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const waiting = ((data ?? []) as any[]).filter(
+    (row) =>
+      row.study_groups &&
+      !hasStarted({
+        status: row.study_groups.status,
+        startDateConfirmed: row.study_groups.start_date_confirmed
+      })
+  );
+  const ids = Array.from(new Set(waiting.map((row) => row.group_id as string)));
+  for (const id of ids) {
+    await alertAdmins(
+      `ℹ️ ${id}: ученики оплатили месяц назад, а дата старта не подтверждена.\n` +
+        'Если занятия уже идут — поставьте в группе дату и галочку «Дата старта подтверждена», иначе ссылки на следующий месяц не уйдут.\n' +
+        'Если группа ещё набирается — ничего делать не нужно: оплаченный месяц начнётся с первого занятия.'
+    );
+  }
+  return ids.length;
 }
 
 /**

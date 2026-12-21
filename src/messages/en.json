@@ -218,6 +218,7 @@
       "telegramContact": "Enter your Telegram username (e.g. @username) or phone number",
       "phone": "That number is too long — keep just the digits, + and spaces"
     },
+    "groupClosed": "Enrolment in this group has closed. Please choose another group.",
     "groupFull": "Unfortunately this group is already full. Please choose another group.",
     "backToCourse": "Back to the course",
     "successTitle": "Taking you to the payment page…",
@@ -541,6 +542,32 @@
       "startConfirmedHint": "While this is unchecked the site says \"starts once the group fills\" instead of showing the date. A date is still required — the paid period is measured from it.",
       "endDate": "End date",
       "timezone": "Timezone",
+      "endDateHint": "The day of the last lesson. The next morning the group closes and the bot removes its students from the channel.",
+      "channelHint": "Every intake has its own channel. Do not reuse a previous intake’s channel.",
+      "nextIntake": "New intake",
+      "nextIntakeIntro": "A new group in the same slot as {group}. Course, age, time and seats are copied. The channel, meeting link and dates are its own. {group} stays as it is.",
+      "listIntro": "One row is one intake: its own students, seats, channel and dates. For the next intake in a slot press “New intake”; do not change the dates of the old group.",
+      "guideLink": "Guide to intakes",
+      "past": "Finished and cancelled ({count})",
+      "dates": "Dates",
+      "until": "until {date}",
+      "from": "starts {date}",
+      "noEnd": "no end date",
+      "undated": "date not confirmed",
+      "clash": {
+        "overlap": "Overlaps with {group}",
+        "occupied": "Slot taken: {group}",
+        "occupiedUntil": "Slot taken until {date}: {group}",
+        "sharing": "{group} is filling for this slot too"
+      },
+      "errors": {
+        "idTaken": "Group {group} already exists. A new intake needs a new number, or it would replace the old group.",
+        "slugTaken": "Another group already uses this slug. Change it, for example by adding -n2.",
+        "endRequired": "The start date is confirmed, so an end date is needed too: it closes the group.",
+        "endBeforeStart": "The end date is before the start date.",
+        "channelTaken": "This channel already belongs to {group}. Create a separate channel for the new intake.",
+        "cohortFinished": "This intake is finished and has students who completed it. To enrol new ones press “New intake” in the list of groups."
+      },
       "inviteSeats": "Seats per invite",
       "chatTypeLabel": "Chat type",
       "chatType": {

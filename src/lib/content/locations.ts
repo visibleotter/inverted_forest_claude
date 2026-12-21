@@ -306,7 +306,7 @@ export const contentPlaces: ContentPlace[] = [
       {
         id: 'header',
         title: s('Заголовок страницы', 'Page header'),
-        keys: ['title', 'subtitle', 'backToCourse', 'groupFull']
+        keys: ['title', 'subtitle', 'backToCourse', 'groupFull', 'groupClosed']
       },
       {
         id: 'summary',

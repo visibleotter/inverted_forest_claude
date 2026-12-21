@@ -8,7 +8,7 @@ import { StudentBotLink } from '@/components/admin/student-bot-link';
 import { getData } from '@/lib/data';
 import { getBotUsername } from '@/lib/telegram/client';
 import type { Locale } from '@/lib/types';
-import { lt, weekdayName } from '@/lib/utils';
+import { formatDate, lt, weekdayName } from '@/lib/utils';
 
 /**
  * Enrollments, not students.
@@ -48,6 +48,17 @@ export default async function AdminEnrollmentsPage({
       label: `${row.studentName} · ${row.email} · ${row.groupId} · ${t(`status.${row.status}` as 'status.active')}`
     }));
 
+  // Two intakes in one slot share a weekday and a time; the start date is
+  // what tells them apart.
+  const intakeOf = (groupId: string) => {
+    const group = groups.find((g) => g.id === groupId);
+    if (!group) return '';
+    const slot = `${weekdayName(group.weekday, l)} ${group.time}`;
+    return group.startDateConfirmed
+      ? `${slot}, ${t('groupForm.from', { date: formatDate(group.startDate, l) })}`
+      : `${slot}, ${t('groupForm.undated')}`;
+  };
+
   // A move is only ever to another slot of the same course: a different
   // course is a different price and a different subscription, which is a
   // refund and a new registration, not a move.
@@ -61,7 +72,7 @@ export default async function AdminEnrollmentsPage({
       )
       .map((group) => ({
         id: group.id,
-        label: `${group.id} · ${weekdayName(group.weekday, l)} ${group.time}`
+        label: `${group.id} · ${intakeOf(group.id)}`
       }));
 
   const dateFormat = (value: string | null) =>
@@ -109,9 +120,15 @@ export default async function AdminEnrollmentsPage({
               )}
             </div>,
             lt(row.courseTitle, l),
-            <code key="g" className="text-xs">
-              {row.groupId}
-            </code>,
+            <div key="g" className="text-xs md:min-w-[7.5rem]">
+              <Link
+                href={`/admin/groups/${row.groupId}`}
+                className="font-mono text-accent hover:underline"
+              >
+                {row.groupId}
+              </Link>
+              <p className="mt-0.5 text-muted-foreground">{intakeOf(row.groupId)}</p>
+            </div>,
             <StatusBadge key="s" status={row.status} />,
             row.plan === 'monthly'
               ? t('enrollments.planMonthly')

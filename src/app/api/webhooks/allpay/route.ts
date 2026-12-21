@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { grantAccess, revokeAccess } from '@/lib/access';
+import { recountSeats } from '@/lib/cohort-sync';
 import { siteConfig } from '@/lib/config';
 import { isDemoMode } from '@/lib/data';
 import { emit } from '@/lib/events';
@@ -540,6 +541,13 @@ async function handleRefund(
   // grace period gives an admin time to intervene either way.
   if (state === 'refunded') {
     await revokeAccess(enrollmentId, 'refunded');
+    // The place in the group goes back on sale too.
+    const { data: row } = await db
+      .from('enrollments')
+      .select('group_id')
+      .eq('id', enrollmentId)
+      .maybeSingle();
+    if (row) await recountSeats([row.group_id as string]).catch(() => undefined);
   } else {
     await alertAdmins(
       `ℹ️ Partial refund on ${orderId}. Access left in place; review within ${settings.grace_period_days} days.`

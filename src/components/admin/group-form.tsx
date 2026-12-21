@@ -12,6 +12,8 @@ import { cn, weekdayName } from '@/lib/utils';
 
 interface Props {
   group: StudyGroup | null;
+  /** The group does not exist yet; `group` then only fills the fields in. */
+  isNew: boolean;
   /**
    * Labels are resolved on the server. A function cannot cross the client
    * boundary, and shipping the whole bilingual course record just to read
@@ -45,7 +47,7 @@ function SubmitButton() {
  * every log line, so changing it would orphan history that has already
  * left this system.
  */
-export function GroupForm({ group, courses }: Props) {
+export function GroupForm({ group, isNew, courses }: Props) {
   const t = useTranslations('admin.groupForm');
   const tAdmin = useTranslations('admin');
   const tCourses = useTranslations('courses');
@@ -58,10 +60,16 @@ export function GroupForm({ group, courses }: Props) {
   // Confirm, then return to the list — see save-feedback.tsx.
   useSavedRedirect(state.status === 'saved', '/admin/groups');
 
-  const isNew = group === null;
+  const errorText =
+    state.status === 'error'
+      ? t.has(`errors.${state.message}` as never)
+        ? t(`errors.${state.message}` as 'errors.idTaken', { group: state.groupId ?? '' })
+        : state.message
+      : null;
 
   return (
     <form action={formAction} className="max-w-2xl space-y-6">
+      <input type="hidden" name="isNew" value={isNew ? '1' : ''} />
       <div>
         <label htmlFor="id" className={field}>
           ID
@@ -218,6 +226,7 @@ export function GroupForm({ group, courses }: Props) {
             type="date"
             defaultValue={group?.endDate ?? ''}
           />
+          <p className={hint}>{t('endDateHint')}</p>
         </div>
 
         <div>
@@ -257,6 +266,7 @@ export function GroupForm({ group, courses }: Props) {
             defaultValue={group?.telegramChannelId ?? ''}
             placeholder="-1001000000101"
           />
+          <p className={hint}>{t('channelHint')}</p>
         </div>
 
         <div>
@@ -315,9 +325,12 @@ export function GroupForm({ group, courses }: Props) {
         </div>
       </div>
 
-      {state.status === 'error' && (
-        <p role="alert" className="text-sm text-red-500">
-          {state.message}
+      {errorText && (
+        <p
+          role="alert"
+          className="rounded-btn border border-fern bg-muted px-3 py-2 text-sm font-medium text-foreground"
+        >
+          {errorText}
         </p>
       )}
       {state.status === 'saved' && (
