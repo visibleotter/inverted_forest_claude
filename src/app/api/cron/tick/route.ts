@@ -7,6 +7,7 @@ import { sendPastDueEmail } from '@/lib/email/notify';
 import { emit, redeliverPending } from '@/lib/events';
 import {
   sendAccessEndingNotices,
+  sendInviteReady,
   sendLessonReminders,
   sendNextPeriodLinks,
   sendPastDueNotices,
@@ -76,6 +77,7 @@ export async function GET(request: NextRequest) {
     ['missedCharges', () => pollSubscriptions(settings.grace_period_days)],
     ['missedMonths', () => markMonthlyPastDue(settings.grace_period_days)],
     ['graceElapsed', () => enforceGrace()],
+    ['retriedRemovals', () => retryRemovals()],
     ['completed', () => completeFinished()],
     ['started', () => closeEnrolmentOnStart()],
     ['seats', () => recountAllSeats()],
@@ -321,6 +323,24 @@ async function enforceGrace(): Promise<number> {
 }
 
 /**
+ * Finished or refunded, yet still in the chat: Telegram refused the first
+ * time. The next intake waits for the chat to be empty, so try again.
+ */
+async function retryRemovals(): Promise<number> {
+  const db = createSupabaseAdminClient();
+  const { data } = await db
+    .from('enrollments')
+    .select('id')
+    .in('status', ['completed', 'refunded'])
+    .eq('telegram_access_status', 'joined')
+    .limit(50);
+  for (const enrollment of data ?? []) {
+    await revokeAccess(enrollment.id as string, 'removal_retry');
+  }
+  return data?.length ?? 0;
+}
+
+/**
  * The course ended.
  *
  * Anchored on the group's end date rather than on a payment count, so a
@@ -443,24 +463,50 @@ async function reportUndatedGroups(): Promise<number> {
  * The gap this closes: Telegram was unreachable when the webhook ran, the
  * group had no channel id configured, or the grant simply threw. The money
  * is recorded either way, so the student must not be left outside.
+ *
+ * It is also how the next intake enters a Telegram group shared with the
+ * previous one: this runs after `completeFinished` has emptied it.
  */
 async function retryFailedGrants(): Promise<number> {
   const db = createSupabaseAdminClient();
   const { data } = await db
     .from('enrollments')
-    .select('id')
+    .select('id, group_id, telegram_access_status, study_groups(start_date, start_date_confirmed)')
     .eq('status', 'active')
     .in('telegram_access_status', ['not_granted', 'expired'])
     .limit(50);
 
   let granted = 0;
-  for (const enrollment of data ?? []) {
+  const lateGroups = new Set<string>();
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const enrollment of (data ?? []) as any[]) {
     try {
       const result = await grantAccess(enrollment.id as string);
-      if (result.status === 'invite') granted += 1;
+      if (result.status === 'invite') {
+        granted += 1;
+        // Not for an expired invite: they had the link and can ask again.
+        if (!result.reused && enrollment.telegram_access_status === 'not_granted') {
+          await sendInviteReady(enrollment.id as string, result.inviteLink, result.expiresAt);
+        }
+      } else if (
+        result.status === 'unavailable' &&
+        result.reason === 'chat_occupied' &&
+        enrollment.study_groups?.start_date_confirmed &&
+        enrollment.study_groups.start_date <= tomorrow
+      ) {
+        lateGroups.add(enrollment.group_id as string);
+      }
     } catch (error) {
       console.error(`[cron] retry grant failed for ${enrollment.id}`, error);
     }
+  }
+
+  for (const id of Array.from(lateGroups)) {
+    await alertAdmins(
+      `⚠️ Набор ${id} вот-вот начнётся или уже идёт, а в его Telegram-группе ещё другой набор. Новые ученики ждут приглашения.\n` +
+        'Проверьте дату окончания у прошлого набора: бот убирает людей на следующее утро после неё.'
+    );
   }
   return granted;
 }

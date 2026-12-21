@@ -4,7 +4,9 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { grantAccess, revokeAccess } from './access';
 import { checkAdminAccess } from './auth';
+import { showsHistory } from './chat-handoff';
 import { realignCoverage, recountSeats } from './cohort-sync';
+import { datesApart } from './cohorts';
 import {
   flattenMessages,
   invalidateMessagesCache,
@@ -21,6 +23,7 @@ import { lastPaidPeriod } from './payments/next-period';
 import { getNumericSettings } from './settings';
 import { createSupabaseAdminClient, createSupabaseFreshClient } from './supabase/server';
 import {
+  getChat,
   getWebhookInfo,
   isTelegramConfigured,
   revokeChatInviteLink,
@@ -404,7 +407,8 @@ export async function adminMoveGroup(
   }
   refresh();
 
-  return result.status === 'invite'
+  return result.status === 'invite' ||
+    (result.status === 'unavailable' && result.reason === 'chat_occupied')
     ? { ok: true, message: 'moved' }
     : { ok: false, error: 'moved_but_no_invite' };
 }
@@ -521,7 +525,8 @@ export async function adminRecordManualPayment(input: {
   }
   refresh();
 
-  return result.status === 'unavailable'
+  // Waiting for the previous intake to leave the chat is not a failure.
+  return result.status === 'unavailable' && result.reason !== 'chat_occupied'
     ? { ok: false, error: `payment_recorded_but_${result.reason}` }
     : { ok: true, message: 'recorded' };
 }
@@ -778,7 +783,7 @@ export async function adminSaveGroup(
   const fresh = createSupabaseFreshClient();
   const { data: before } = await fresh
     .from('study_groups')
-    .select('status, start_date, start_date_confirmed')
+    .select('status, start_date, start_date_confirmed, telegram_channel_id')
     .eq('id', group.id)
     .maybeSingle();
 
@@ -799,19 +804,46 @@ export async function adminSaveGroup(
     return { status: 'error', message: 'endBeforeStart' };
   }
 
-  // One channel, one intake. In a shared channel newcomers read the old
-  // group's history, and the end of the old intake removes anyone who
-  // stayed for the new one.
-  if (group.telegramChannelId) {
+  // A Telegram group may pass from one intake to the next, never serve two
+  // at once, and only if it hides its history from newcomers.
+  const chatId = group.telegramChannelId || null;
+  if (chatId) {
     const { data: sharing } = await fresh
       .from('study_groups')
-      .select('id')
-      .eq('telegram_channel_id', group.telegramChannelId)
+      .select('id, start_date, start_date_confirmed, end_date')
+      .eq('telegram_channel_id', chatId)
       .neq('id', group.id)
-      .neq('status', 'cancelled')
-      .limit(1);
-    if (sharing?.length) {
-      return { status: 'error', message: 'channelTaken', groupId: sharing[0]!.id as string };
+      .neq('status', 'cancelled');
+
+    const overlapping = (sharing ?? []).find(
+      (other) =>
+        group.startDateConfirmed &&
+        other.start_date_confirmed &&
+        !datesApart(
+          { startDate: group.startDate, endDate: group.endDate || null },
+          {
+            startDate: other.start_date as string,
+            endDate: (other.end_date as string | null) ?? null
+          }
+        )
+    );
+    if (overlapping) {
+      return { status: 'error', message: 'chatDatesOverlap', groupId: overlapping.id as string };
+    }
+
+    if (before?.telegram_channel_id !== chatId) {
+      const chat = await getChat(chatId).catch(() => null);
+      if (chat) row.telegram_chat_type = chat.type === 'channel' ? 'channel' : 'supergroup';
+      if (sharing?.length) {
+        const other = sharing[0]!.id as string;
+        if (!chat) return { status: 'error', message: 'chatUnreachable', groupId: other };
+        if (chat.type === 'channel') {
+          return { status: 'error', message: 'chatIsChannel', groupId: other };
+        }
+        if (showsHistory(chat)) {
+          return { status: 'error', message: 'chatHistoryVisible', groupId: other };
+        }
+      }
     }
   }
 

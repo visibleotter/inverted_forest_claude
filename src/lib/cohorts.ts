@@ -2,7 +2,8 @@
  * The rules that keep one intake from mixing with the next.
  *
  * A row in study_groups is one intake: one set of students, one count of
- * seats, one Telegram channel, one pair of dates. A slot — "Tuesday,
+ * seats, one pair of dates. The Telegram group may be shared with the
+ * intakes before and after it; chat-handoff.ts keeps those apart. A slot — "Tuesday,
  * 20:00" — is not a row at all; it is what several intakes share, one
  * after another. When an intake ends its row stays as history and the next
  * one gets a row of its own.
@@ -126,6 +127,17 @@ function minutes(time: string): number {
   return h * 60 + m;
 }
 
+/** One ends strictly before the other begins. No end date is "never". */
+export function datesApart(
+  a: Pick<CohortLike, 'startDate' | 'endDate'>,
+  b: Pick<CohortLike, 'startDate' | 'endDate'>
+): boolean {
+  return (
+    (a.endDate !== null && a.endDate < b.startDate) ||
+    (b.endDate !== null && b.endDate < a.startDate)
+  );
+}
+
 /** Other open intakes, of any course, within an hour of this one's slot. */
 export function slotClashes(group: CohortLike, all: CohortLike[]): SlotClash[] {
   if (!OPEN.includes(group.status)) return [];
@@ -139,10 +151,7 @@ export function slotClashes(group: CohortLike, all: CohortLike[]): SlotClash[] {
     const mine = hasStarted(group);
     const theirs = hasStarted(other);
     if (mine && theirs) {
-      const apart =
-        (group.endDate !== null && group.endDate < other.startDate) ||
-        (other.endDate !== null && other.endDate < group.startDate);
-      if (!apart) clashes.push({ id: other.id, kind: 'overlap', until: other.endDate });
+      if (!datesApart(group, other)) clashes.push({ id: other.id, kind: 'overlap', until: other.endDate });
     } else if (theirs) {
       clashes.push({ id: other.id, kind: 'occupied', until: other.endDate });
     } else if (!mine) {

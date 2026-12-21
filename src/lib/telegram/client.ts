@@ -125,6 +125,23 @@ export function getChatMemberCount(chatId: string): Promise<number> {
   return call<number>('getChatMemberCount', { chat_id: chatId });
 }
 
+export interface ChatInfo {
+  id: number;
+  type: 'private' | 'group' | 'supergroup' | 'channel';
+  title?: string;
+  username?: string;
+  /** Newcomers can read old messages. Sent only to administrators. */
+  has_visible_history?: boolean;
+}
+
+export function getChat(chatId: string): Promise<ChatInfo> {
+  return call<ChatInfo>('getChat', { chat_id: chatId });
+}
+
+export function getChatMember(chatId: string, userId: string): Promise<ChatMember> {
+  return call<ChatMember>('getChatMember', { chat_id: chatId, user_id: Number(userId) });
+}
+
 export interface ChatMember {
   status: string;
   user: { id: number; is_bot: boolean; username?: string };

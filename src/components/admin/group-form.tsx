@@ -276,10 +276,10 @@ export function GroupForm({ group, isNew, courses }: Props) {
           <select
             id="telegramChatType"
             name="telegramChatType"
-            defaultValue={group?.telegramChatType ?? 'channel'}
+            defaultValue={group?.telegramChatType ?? 'supergroup'}
             className={select}
           >
-            {(['channel', 'supergroup'] as const).map((value) => (
+            {(['supergroup', 'channel'] as const).map((value) => (
               <option key={value} value={value}>
                 {t(`chatType.${value}`)}
               </option>
@@ -310,6 +310,7 @@ export function GroupForm({ group, isNew, courses }: Props) {
             defaultValue={group?.meetingUrl ?? ''}
             placeholder="https://meet.google.com/…"
           />
+          <p className={hint}>{t('meetingHint')}</p>
         </div>
 
         <div className="sm:col-span-2">

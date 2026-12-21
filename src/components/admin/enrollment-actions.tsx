@@ -229,7 +229,11 @@ export function EnrollmentActions({
               ? t('demoMode')
               : result.error === 'telegram_chat_not_found'
                 ? t('telegramChatNotFound')
-                : result.error}
+                : result.error === 'chat_occupied'
+                  ? t('chatOccupied')
+                  : result.error?.endsWith('chat_history_visible')
+                    ? t('chatHistoryVisible')
+                    : result.error}
         </p>
       )}
     </div>

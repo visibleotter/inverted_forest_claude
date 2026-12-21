@@ -14,7 +14,9 @@ import { lt } from '@/lib/utils';
  *
  * `/admin/groups/new?from=group_101` is the next intake in the same slot:
  * course, audience, time and size are copied, while everything that belongs
- * to one set of students (id, dates, channel, meeting link, seats) is not.
+ * to one set of students (id, dates, meeting link, seats) is not. The
+ * Telegram group comes along; a channel does not, because newcomers would
+ * read everything the previous intake was sent.
  */
 function nextIntake(from: StudyGroup, all: StudyGroup[]): StudyGroup {
   const today = new Date().toISOString().slice(0, 10);
@@ -32,7 +34,8 @@ function nextIntake(from: StudyGroup, all: StudyGroup[]): StudyGroup {
     seatsTaken: 0,
     seatsHeld: 0,
     paymentUrl: null,
-    telegramChannelId: null,
+    telegramChannelId: from.telegramChatType === 'supergroup' ? from.telegramChannelId : null,
+    telegramChatType: 'supergroup',
     meetingUrl: null,
     status: 'enrolling'
   };

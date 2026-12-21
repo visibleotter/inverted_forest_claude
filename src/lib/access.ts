@@ -1,3 +1,4 @@
+import { chatHold, staysForAnother } from './chat-handoff';
 import { sendInviteEmail } from './email/notify';
 import { emit } from './events';
 import { maskEmail } from './security';
@@ -6,9 +7,11 @@ import { createSupabaseAdminClient } from './supabase/server';
 import {
   alertAdmins,
   createChatInviteLink,
+  getChatMember,
   isTelegramConfigured,
   removeChatMember,
-  revokeChatInviteLink
+  revokeChatInviteLink,
+  TelegramError
 } from './telegram/client';
 
 /**
@@ -121,6 +124,12 @@ export async function grantAccess(enrollmentId: string): Promise<GrantResult> {
     };
   }
 
+  // A Telegram group shared with the previous intake opens only once they
+  // have left it. The daily sweep comes back for whoever waits here.
+  const hold = await chatHold(group.id, group.telegram_channel_id);
+  if (hold === 'chat_history_visible') await warnHistoryVisible(group.id);
+  if (hold) return { status: 'unavailable', reason: hold };
+
   const settings = await getNumericSettings();
   const expiresAt = new Date(
     Date.now() + settings.invite_ttl_days * 24 * 60 * 60 * 1000
@@ -170,6 +179,30 @@ export async function grantAccess(enrollmentId: string): Promise<GrantResult> {
   };
 }
 
+const warnedHistory = new Map<string, number>();
+
+/** Once an hour per group at most: the sweep asks for every student. */
+async function warnHistoryVisible(groupId: string): Promise<void> {
+  if (Date.now() - (warnedHistory.get(groupId) ?? 0) < 3_600_000) return;
+  warnedHistory.set(groupId, Date.now());
+  await alertAdmins(
+    `⚠️ Набор ${groupId}: ученики оплатили, но приглашения не отправлены. В Telegram-группе новым участникам видна история прошлого набора.\n` +
+      'Откройте настройки группы → «История чата» → «Скрыта». Приглашения уйдут следующим утром.'
+  );
+}
+
+/** After a failed removal: is the person really still in the chat? */
+async function isStillInside(chatId: string, userId: string): Promise<boolean> {
+  try {
+    const { status } = await getChatMember(chatId, userId);
+    return status === 'member' || status === 'restricted';
+  } catch (error) {
+    // Telegram answered that there is no such chat or person: nothing left
+    // to remove. No answer at all proves nothing, so assume they are there.
+    return !(error instanceof TelegramError);
+  }
+}
+
 export async function revokeAccess(
   enrollmentId: string,
   reason: string
@@ -204,7 +237,15 @@ export async function revokeAccess(
       .eq('id', invite.id);
   }
 
-  if (enrollment.telegram_user_id && group.telegram_channel_id) {
+  if (
+    enrollment.telegram_user_id &&
+    group.telegram_channel_id &&
+    !(await staysForAnother(
+      enrollmentId,
+      enrollment.telegram_user_id,
+      group.telegram_channel_id
+    ))
+  ) {
     try {
       await removeChatMember(
         group.telegram_channel_id,
@@ -216,6 +257,16 @@ export async function revokeAccess(
           error instanceof Error ? error.message : 'unknown'
         }`
       );
+      // Not recorded as removed while they are still inside: the next
+      // intake is let into the chat on the strength of that record. The
+      // daily sweep tries again.
+      if (await isStillInside(group.telegram_channel_id, enrollment.telegram_user_id)) {
+        await db
+          .from('enrollments')
+          .update({ telegram_access_status: 'joined' })
+          .eq('id', enrollmentId);
+        return;
+      }
     }
   }
 
